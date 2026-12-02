@@ -7,16 +7,19 @@ import {
 	useSleepyFadeout,
 	WakeShield,
 } from "~/components/SleepyFadeoutContext";
+import { cn } from "~/lib/utils";
 
 const SEEK_STEP_SECONDS = 15;
 const SEEK_SETTLE_MS = 600;
+const DOUBLE_TAP_MS = 300;
 
 /**
  * The video's curtain, driven by the app-wide idle fade.
  *
  * Faded: invisible and blocking, so a sleepy tap only wakes the UI.
  * Awake: a click-through play/pause icon over the embed's own button, so the
- * tap lands on the real embed, flanked by ±15s seek buttons. Phones skip it
+ * tap lands on the real embed, flanked by ±15s seek buttons. The outer
+ * quarters catch YouTube-style double tap seeks in both states. Phones skip it
  * entirely: their embed already reveals controls on the first tap instead of
  * toggling playback.
  * @example <ScreenCurtain isPlaying={player.isPlaying} />
@@ -24,10 +27,14 @@ const SEEK_SETTLE_MS = 600;
 export function ScreenCurtain({ isPlaying }: { isPlaying: boolean }) {
 	const { isFadedOut } = useSleepyFadeout();
 	const seek = useSeekBurst();
+	const tapSide = useSideTaps({ isPlaying, seek });
 	const Icon = isPlaying ? Pause : Play;
 
 	return (
 		<div className="contents phone:hidden">
+			<SideTapZone className="left-0" onTap={() => tapSide(-1)} />
+			<SideTapZone className="right-0" onTap={() => tapSide(1)} />
+
 			{isFadedOut ? (
 				<WakeShield />
 			) : (
@@ -51,6 +58,28 @@ export function ScreenCurtain({ isPlaying }: { isPlaying: boolean }) {
 				</div>
 			)}
 		</div>
+	);
+}
+
+function SideTapZone({
+	className,
+	onTap,
+}: {
+	className: string;
+	onTap: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			tabIndex={-1}
+			aria-hidden
+			data-wake-shield
+			onClick={onTap}
+			className={cn(
+				"absolute top-0 bottom-14 z-50 w-1/4 cursor-default touch-manipulation border-0 bg-transparent p-0",
+				className,
+			)}
+		/>
 	);
 }
 
@@ -125,4 +154,47 @@ function useSeekBurst() {
 	}
 
 	return { pending, nudge };
+}
+
+/**
+ * YouTube-style side taps: double tap seeks, more taps keep adding while the
+ * seek is pending, a single tap toggles playback. A tap on the faded screen
+ * only wakes it, but still counts towards a double tap.
+ * @example const tapSide = useSideTaps({ isPlaying, seek }); tapSide(-1);
+ */
+function useSideTaps({
+	isPlaying,
+	seek,
+}: {
+	isPlaying: boolean;
+	seek: ReturnType<typeof useSeekBurst>;
+}) {
+	const { playerInstance } = usePlayer();
+	const { isFadedOut, wake } = useSleepyFadeout();
+	const lastTapRef = useRef({ direction: 0, at: 0 });
+	const toggleTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+	useEffect(() => () => clearTimeout(toggleTimerRef.current), []);
+
+	return function tapSide(direction: -1 | 1) {
+		const now = Date.now();
+		const last = lastTapRef.current;
+		const isDoubleTap =
+			last.direction === direction && now - last.at < DOUBLE_TAP_MS;
+		const isSeeking = Math.sign(seek.pending) === direction;
+		lastTapRef.current = { direction, at: now };
+		wake();
+
+		if (isDoubleTap || isSeeking) {
+			clearTimeout(toggleTimerRef.current);
+			seek.nudge(direction * SEEK_STEP_SECONDS);
+			return;
+		}
+		if (isFadedOut) return;
+
+		toggleTimerRef.current = setTimeout(() => {
+			if (isPlaying) playerInstance?.pauseVideo();
+			else playerInstance?.playVideo();
+		}, DOUBLE_TAP_MS);
+	};
 }
