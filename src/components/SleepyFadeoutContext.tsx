@@ -16,6 +16,7 @@ const SleepyFadeoutContext = createContext<{
 	isFadedOut: boolean;
 	setHold: (held: boolean) => void;
 	wake: () => void;
+	fadeOut: () => void;
 } | null>(null);
 
 /**
@@ -49,6 +50,12 @@ export function SleepyFadeoutProvider({
 			setIsFadedOut(true);
 		}, IDLE_TIMEOUT_MS);
 	}, [isHeld]);
+
+	const fadeOut = useCallback(() => {
+		if (timerRef.current) clearTimeout(timerRef.current);
+		isFadedOutRef.current = true;
+		setIsFadedOut(true);
+	}, []);
 
 	useEffect(() => {
 		const registerActivity = (event: Event) => {
@@ -87,7 +94,9 @@ export function SleepyFadeoutProvider({
 	useEmbedTap(wake);
 
 	return (
-		<SleepyFadeoutContext.Provider value={{ isFadedOut, setHold, wake }}>
+		<SleepyFadeoutContext.Provider
+			value={{ isFadedOut, setHold, wake, fadeOut }}
+		>
 			{children}
 		</SleepyFadeoutContext.Provider>
 	);

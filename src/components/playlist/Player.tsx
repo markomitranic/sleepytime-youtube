@@ -302,7 +302,10 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 							!currentVideoId &&
 							(playlist.isLoading ? <ScreenLoading /> : <HomeScreenMenu />)}
 						{currentVideoId ? (
-							<ScreenCurtain isPlaying={player.isPlaying} />
+							<ScreenCurtain
+								isPlaying={player.isPlaying}
+								onPlayPause={handlePlayPause}
+							/>
 						) : (
 							<WakeShield />
 						)}
