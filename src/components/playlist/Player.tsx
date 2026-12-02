@@ -51,6 +51,7 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 	const endedVideoIdRef = useRef<string | undefined>(undefined);
 
 	useKeepAwake(openPanel !== null);
+	useKeepAwake(Boolean(currentVideoId) && !player.isPlaying);
 
 	// Declarative loading from mutations
 	useGlobalLoading("delete-item", playlist.deleteMutation.isPending);
