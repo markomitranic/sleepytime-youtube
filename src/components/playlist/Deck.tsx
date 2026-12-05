@@ -3,7 +3,7 @@
 import { ListVideo, LogIn, Moon, SkipForward, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "~/components/auth/AuthContext";
 import { usePlayer } from "~/components/playlist/PlayerContext";
@@ -60,10 +60,6 @@ export function Deck({
 	onLock?: () => void;
 }) {
 	const { isFadedOut } = useSleepyFadeout();
-	const player = usePlayer();
-	const progress =
-		player.duration > 0 ? player.currentTime / player.duration : 0;
-	const remaining = Math.max(0, player.duration - player.currentTime);
 
 	// Spacebar for play/pause (lives with the deck)
 	useEffect(() => {
@@ -114,17 +110,7 @@ export function Deck({
 							onLock={onLock}
 						/>
 					</div>
-					<div className="flex items-center gap-3.5">
-						<SevenSegmentTime seconds={player.currentTime} />
-						<SegmentBar progress={progress} className="min-w-15 flex-1" />
-						{player.duration > 0 && (
-							<SevenSegmentTime
-								seconds={remaining}
-								negative
-								className="max-md:hidden"
-							/>
-						)}
-					</div>
+					<TimeReadout />
 				</div>
 
 				{/* The hardware: 2x2 key grid + play knob */}
@@ -169,6 +155,87 @@ export function Deck({
 				<span className="deck-foot" aria-hidden />
 				<span className="deck-foot" aria-hidden />
 			</div>
+		</div>
+	);
+}
+
+/**
+ * Elapsed / progress / remaining row. The segment bar doubles as a scrubber,
+ * since the curtain covers YouTube's own: drag previews the target on the
+ * cells and both readouts, release seeks. Arrow keys nudge ±15s.
+ */
+function TimeReadout() {
+	const player = usePlayer();
+	const [scrubTime, setScrubTime] = useState<number | null>(null);
+
+	const time = scrubTime ?? player.currentTime;
+	const progress = player.duration > 0 ? time / player.duration : 0;
+	const remaining = Math.max(0, player.duration - time);
+
+	function timeAt(e: React.PointerEvent<HTMLDivElement>) {
+		const rect = e.currentTarget.getBoundingClientRect();
+		const ratio = (e.clientX - rect.left) / rect.width;
+		return Math.min(1, Math.max(0, ratio)) * player.duration;
+	}
+
+	function seekTo(seconds: number) {
+		const target = Math.min(player.duration, Math.max(0, seconds));
+		player.playerInstance?.seekTo(target, true);
+		player.updateProgress(target, player.duration);
+	}
+
+	function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+		if (player.duration <= 0) return;
+		e.currentTarget.setPointerCapture(e.pointerId);
+		setScrubTime(timeAt(e));
+	}
+
+	function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+		if (scrubTime === null) return;
+		setScrubTime(timeAt(e));
+	}
+
+	function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+		if (scrubTime === null) return;
+		seekTo(timeAt(e));
+		setScrubTime(null);
+	}
+
+	function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+		if (e.key === "ArrowLeft") seekTo(player.currentTime - 15);
+		if (e.key === "ArrowRight") seekTo(player.currentTime + 15);
+	}
+
+	return (
+		<div className="flex items-center gap-3.5">
+			<SevenSegmentTime seconds={time} />
+			<div
+				role="slider"
+				tabIndex={0}
+				aria-label="Seek"
+				aria-valuemin={0}
+				aria-valuemax={Math.round(player.duration)}
+				aria-valuenow={Math.round(time)}
+				onPointerDown={handlePointerDown}
+				onPointerMove={handlePointerMove}
+				onPointerUp={handlePointerUp}
+				onPointerCancel={() => setScrubTime(null)}
+				onKeyDown={handleKeyDown}
+				className="-my-3 flex min-w-15 flex-1 cursor-pointer touch-none items-center rounded-sm py-3 outline-none focus-visible:ring-1 focus-visible:ring-(--phosphor)"
+			>
+				<SegmentBar
+					progress={progress}
+					highlightHead={scrubTime !== null}
+					className="w-full"
+				/>
+			</div>
+			{player.duration > 0 && (
+				<SevenSegmentTime
+					seconds={remaining}
+					negative
+					className="max-md:hidden"
+				/>
+			)}
 		</div>
 	);
 }

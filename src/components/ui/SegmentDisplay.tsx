@@ -158,16 +158,20 @@ export function SevenSegmentTime({
  * Still segment progress bar: a row of phosphor cells, lit up to `progress`.
  *
  * Unlit cells stay visible as ghost segments so the bar reads as hardware.
+ * `highlightHead` flares the leading lit cell, a playhead while scrubbing.
  * @example <SegmentBar progress={0.4} />
+ * @example <SegmentBar progress={0.4} highlightHead />
  */
 export function SegmentBar({
 	progress,
 	cells = 30,
+	highlightHead = false,
 	className,
 }: {
 	/** 0..1 playback progress */
 	progress: number;
 	cells?: number;
+	highlightHead?: boolean;
 	className?: string;
 }) {
 	const lit = Math.round(Math.min(1, Math.max(0, progress)) * cells);
@@ -177,15 +181,22 @@ export function SegmentBar({
 				<span
 					// biome-ignore lint/suspicious/noArrayIndexKey: static positional cells
 					key={i}
-					className="flex-1 rounded-[1px]"
+					className="flex-1 rounded-[1px] transition-[transform,box-shadow] duration-150"
 					style={
-						i < lit
+						highlightHead && i === Math.max(0, lit - 1)
 							? {
 									background: "var(--phosphor)",
-									boxShadow: "0 0 4px var(--phosphor-glow)",
-									opacity: 0.92,
+									boxShadow:
+										"0 0 6px var(--phosphor-glow), 0 0 12px var(--phosphor-glow)",
+									transform: "scaleY(1.6)",
 								}
-							: { background: "var(--phosphor-ghost)" }
+							: i < lit
+								? {
+										background: "var(--phosphor)",
+										boxShadow: "0 0 4px var(--phosphor-glow)",
+										opacity: 0.92,
+									}
+								: { background: "var(--phosphor-ghost)" }
 					}
 				/>
 			))}
