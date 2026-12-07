@@ -1,8 +1,17 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useState,
+} from "react";
 
 export type YTPlayer = {
+	getOptions: () => string[];
+	loadModule: (module: string) => void;
+	unloadModule: (module: string) => void;
 	destroy: () => void;
 	playVideo: () => void;
 	pauseVideo: () => void;
@@ -16,6 +25,7 @@ export type YTPlayer = {
 
 type PlayerState = {
 	isPlaying: boolean;
+	captions: boolean;
 	currentTime: number;
 	duration: number;
 	playerInstance: YTPlayer | null;
@@ -27,14 +37,32 @@ type PlayerActions = {
 	setIsPlaying: (playing: boolean) => void;
 	getSavedProgress: (videoId: string) => number | null;
 	clearSavedProgress: (videoId: string) => void;
+	toggleCaptions: () => void;
 };
 
 const PROGRESS_STORAGE_KEY = "sleepytime-video-progress";
+const CAPTIONS_STORAGE_KEY = "sleepytime-captions";
 
 const PlayerContext = createContext<(PlayerState & PlayerActions) | null>(null);
 
+/**
+ * Forces the iframe's captions to match our switch. YouTube re-enables them
+ * per video from its own sticky preference, so this runs on every module
+ * change and play. Only acts on a mismatch, so it can't feed its own events.
+ * Uses the undocumented module API; failures leave YouTube's default.
+ */
+export function syncCaptions(player: YTPlayer | null, on: boolean) {
+	if (!player) return;
+	try {
+		const loaded = player.getOptions().includes("captions");
+		if (on && !loaded) player.loadModule("captions");
+		if (!on && loaded) player.unloadModule("captions");
+	} catch {}
+}
+
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
 	const [isPlaying, setIsPlaying] = useState(false);
+	const [captions, setCaptions] = useState(false);
 	const [currentTime, setCurrentTime] = useState(0);
 	const [duration, setDuration] = useState(0);
 	const [playerInstance, setPlayerInstance] = useState<YTPlayer | null>(null);
@@ -87,10 +115,26 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 		} catch {}
 	}, []);
 
+	useEffect(() => {
+		try {
+			setCaptions(localStorage.getItem(CAPTIONS_STORAGE_KEY) === "on");
+		} catch {}
+	}, []);
+
+	function toggleCaptions() {
+		const next = !captions;
+		setCaptions(next);
+		syncCaptions(playerInstance, next);
+		try {
+			localStorage.setItem(CAPTIONS_STORAGE_KEY, next ? "on" : "off");
+		} catch {}
+	}
+
 	return (
 		<PlayerContext.Provider
 			value={{
 				isPlaying,
+				captions,
 				currentTime,
 				duration,
 				playerInstance,
@@ -99,6 +143,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 				setIsPlaying,
 				getSavedProgress,
 				clearSavedProgress,
+				toggleCaptions,
 			}}
 		>
 			{children}

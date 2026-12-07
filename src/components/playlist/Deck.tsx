@@ -20,8 +20,8 @@ import type { YouTubePlaylistItem } from "~/lib/youtube";
  *
  * LCD window on the left carries all text in the phosphor color — title,
  * channel, seven-segment elapsed/remaining and a segment progress bar — plus
- * the SLEEP / LOCK / ACCOUNT words printed on the glass. The right side is
- * hardware: a 2x2 key grid (Playlists, Like, Sleep, Next) and the knurled
+ * the CAPTIONS / SLEEP / LOCK / ACCOUNT words printed on the glass. The
+ * right side is hardware: a 2x2 key grid (Playlists, Like, Sleep, Next) and the knurled
  * queue knob — the big control opens the queue; play/pause lives on the
  * video and the spacebar. The knob still backlights while playing (the
  * deck's life sign). Replaces both the old RemoteStrip and the bottom nav
@@ -241,11 +241,12 @@ function TimeReadout() {
 }
 
 /**
- * SLEEP / LOCK / ACCOUNT — words printed on the LCD glass, hi-fi indicator
- * style: ghost when off, lit amber when live. Small visuals, oversized tap
- * targets. SLEEP opens the timer tray (lit while armed), LOCK clamps the
- * lock screen shut, ACCOUNT opens the account tray (lit when signed in) or
- * starts the Google sign-in when signed out.
+ * CAPTIONS / SLEEP / LOCK / ACCOUNT — words printed on the LCD glass, hi-fi
+ * indicator style: ghost when off, lit amber when live. Small visuals,
+ * oversized tap targets. CAPTIONS toggles subtitles (lit while on), SLEEP
+ * opens the timer tray (lit while armed), LOCK clamps the lock screen shut,
+ * ACCOUNT opens the account tray (lit when signed in) or starts the Google
+ * sign-in when signed out.
  */
 function GlassIndicators({
 	onOpenSleep,
@@ -257,12 +258,22 @@ function GlassIndicators({
 	onLock?: () => void;
 }) {
 	const playlist = usePlaylist();
+	const player = usePlayer();
 	const auth = useAuth();
 	const timerOn = playlist.sleepTimer.isActive;
 	const indClass = "deck-ind -my-2 px-2 py-2 font-(family-name:--font-dot)";
 
 	return (
 		<div className="relative z-10 flex shrink-0 items-center">
+			<button
+				type="button"
+				onClick={player.toggleCaptions}
+				aria-label="Captions"
+				aria-pressed={player.captions}
+				className={cn(indClass, player.captions && "deck-ind-lit")}
+			>
+				Captions
+			</button>
 			<button
 				type="button"
 				onClick={onOpenSleep}

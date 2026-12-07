@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import type { YTPlayer } from "~/components/playlist/PlayerContext";
+import {
+	syncCaptions,
+	type YTPlayer,
+} from "~/components/playlist/PlayerContext";
 
 type YTPlayerEvent = {
 	target: YTPlayer;
@@ -42,6 +45,7 @@ export function useYouTubePlayer({
 		getSavedProgress: (videoId: string) => number | null;
 		clearSavedProgress: (videoId: string) => void;
 		playerInstance: YTPlayer | null;
+		captions: boolean;
 	};
 }) {
 	const playerRef = useRef<HTMLDivElement>(null);
@@ -114,7 +118,6 @@ export function useYouTubePlayer({
 					modestbranding: 1,
 					controls: 1,
 					fs: 1,
-					cc_load_policy: 0,
 					iv_load_policy: 3,
 					origin: window.location.origin,
 					...(savedStart && savedStart > 0
@@ -139,6 +142,9 @@ export function useYouTubePlayer({
 							event.target.playVideo();
 						} catch {}
 					},
+					onApiChange: (event: YTPlayerEvent) => {
+						syncCaptions(event.target, playerFnsRef.current.captions);
+					},
 					onStateChange: (event: YTPlayerEvent) => {
 						try {
 							if (event?.data === window?.YT?.PlayerState?.ENDED) {
@@ -152,6 +158,7 @@ export function useYouTubePlayer({
 								}
 							} else if (event?.data === window?.YT?.PlayerState?.PLAYING) {
 								playerFnsRef.current.setIsPlaying(true);
+								syncCaptions(event.target, playerFnsRef.current.captions);
 							} else if (event?.data === window?.YT?.PlayerState?.PAUSED) {
 								playerFnsRef.current.setIsPlaying(false);
 							}
