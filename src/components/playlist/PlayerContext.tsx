@@ -10,6 +10,8 @@ import {
 
 export type YTPlayer = {
 	getOptions: () => string[];
+	getOption: (module: string, option: string) => unknown;
+	setOption: (module: string, option: string, value: object) => void;
 	loadModule: (module: string) => void;
 	unloadModule: (module: string) => void;
 	destroy: () => void;
@@ -45,19 +47,46 @@ const CAPTIONS_STORAGE_KEY = "sleepytime-captions";
 
 const PlayerContext = createContext<(PlayerState & PlayerActions) | null>(null);
 
+type CaptionTrack = { languageCode?: string; kind?: string };
+
 /**
  * Forces the iframe's captions to match our switch. YouTube re-enables them
  * per video from its own sticky preference, so this runs on every module
- * change and play. Only acts on a mismatch, so it can't feed its own events.
- * Uses the undocumented module API; failures leave YouTube's default.
+ * change and play. Loading the module alone shows nothing once that sticky
+ * preference is gone, so "on" also picks a track. Only acts on a mismatch,
+ * so it can't feed its own events. Uses the undocumented module API;
+ * failures leave YouTube's default.
  */
 export function syncCaptions(player: YTPlayer | null, on: boolean) {
 	if (!player) return;
 	try {
 		const loaded = player.getOptions().includes("captions");
-		if (on && !loaded) player.loadModule("captions");
-		if (!on && loaded) player.unloadModule("captions");
+		if (!on) {
+			if (loaded) player.unloadModule("captions");
+			return;
+		}
+		if (!loaded) player.loadModule("captions");
+
+		const current = player.getOption("captions", "track") as CaptionTrack;
+		if (current?.languageCode) return;
+
+		const track = pickCaptionTrack(
+			player.getOption("captions", "tracklist") as CaptionTrack[] | undefined,
+		);
+		if (!track) return;
+		player.setOption("captions", "track", { languageCode: track.languageCode });
 	} catch {}
+}
+
+function pickCaptionTrack(tracks: CaptionTrack[] = []) {
+	const language = navigator.language.slice(0, 2);
+	const written = tracks.filter((track) => track.kind !== "asr");
+
+	return (
+		written.find((track) => track.languageCode?.startsWith(language)) ??
+		written[0] ??
+		tracks[0]
+	);
 }
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
