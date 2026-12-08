@@ -9,10 +9,8 @@ import {
 } from "react";
 
 export type YTPlayer = {
-	getOptions: () => string[];
 	getOption: (module: string, option: string) => unknown;
 	setOption: (module: string, option: string, value: object) => void;
-	loadModule: (module: string) => void;
 	unloadModule: (module: string) => void;
 	destroy: () => void;
 	playVideo: () => void;
@@ -52,23 +50,15 @@ type CaptionTrack = { languageCode?: string; kind?: string };
 /**
  * Forces the iframe's captions to match our switch. YouTube re-enables them
  * per video from its own sticky preference, so this runs on every module
- * change and play. Loading the module alone shows nothing once that sticky
- * preference is gone, so "on" also picks a track. Only acts on a mismatch,
- * so it can't feed its own events. Uses the undocumented module API;
- * failures leave YouTube's default.
+ * change and play. The module getters report stale state after an unload,
+ * so this never reads them back: "off" unloads, "on" sets a track, which
+ * loads the module and shows it. Neither fires the events that call this.
+ * Uses the undocumented module API; failures leave YouTube's default.
  */
 export function syncCaptions(player: YTPlayer | null, on: boolean) {
 	if (!player) return;
 	try {
-		const loaded = player.getOptions().includes("captions");
-		if (!on) {
-			if (loaded) player.unloadModule("captions");
-			return;
-		}
-		if (!loaded) player.loadModule("captions");
-
-		const current = player.getOption("captions", "track") as CaptionTrack;
-		if (current?.languageCode) return;
+		if (!on) return player.unloadModule("captions");
 
 		const track = pickCaptionTrack(
 			player.getOption("captions", "tracklist") as CaptionTrack[] | undefined,
