@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 export type SleepTimer = {
 	isActive: boolean;
 	durationMinutes: number;
 	startTime?: number;
-	remainingMinutes?: number;
 	expired?: boolean;
 };
 
@@ -26,14 +25,13 @@ export function useSleepTimer(): {
 } {
 	const [sleepTimer, setSleepTimerState] = useState<SleepTimer>(DEFAULT_TIMER);
 	const [isPaused, setIsPaused] = useState(false);
-	const triggerSleepRef = useRef<(() => void) | null>(null);
 
 	const setSleepTimer = useCallback((durationMinutes: number) => {
+		setIsPaused(false);
 		setSleepTimerState({
 			isActive: true,
 			durationMinutes,
 			startTime: Date.now(),
-			remainingMinutes: durationMinutes,
 		});
 	}, []);
 
@@ -54,11 +52,11 @@ export function useSleepTimer(): {
 	}, []);
 
 	const prolongSleepTimer = useCallback((additionalMinutes: number) => {
+		setIsPaused(false);
 		setSleepTimerState({
 			isActive: true,
 			durationMinutes: additionalMinutes,
 			startTime: Date.now(),
-			remainingMinutes: additionalMinutes,
 			expired: false,
 		});
 	}, []);
@@ -68,39 +66,22 @@ export function useSleepTimer(): {
 		setSleepTimerState((prev) => ({ ...prev, isActive: false, expired: true }));
 	}, []);
 
-	triggerSleepRef.current = triggerSleep;
-
 	const resetSleepTimer = useCallback(() => {
 		setSleepTimerState(DEFAULT_TIMER);
 		setIsPaused(false);
 	}, []);
 
-	// Checks every second but only re-renders when the shown minute changes:
-	// this state feeds the whole player, all night long
+	const { isActive, startTime, durationMinutes } = sleepTimer;
 	useEffect(() => {
-		if (!sleepTimer.isActive || !sleepTimer.startTime) return;
+		if (!isActive || !startTime) return;
 
+		const endsAt = startTime + durationMinutes * 60_000;
 		const interval = setInterval(() => {
-			setSleepTimerState((prev) => {
-				if (!prev.isActive || !prev.startTime) return prev;
-
-				const elapsedMinutes = (Date.now() - prev.startTime) / 60_000;
-				const remainingMinutes = Math.ceil(
-					prev.durationMinutes - elapsedMinutes,
-				);
-
-				if (remainingMinutes <= 0) {
-					setTimeout(() => triggerSleepRef.current?.(), 0);
-					return prev;
-				}
-
-				if (remainingMinutes === prev.remainingMinutes) return prev;
-				return { ...prev, remainingMinutes };
-			});
+			if (Date.now() >= endsAt) triggerSleep();
 		}, 1000);
 
 		return () => clearInterval(interval);
-	}, [sleepTimer.isActive, sleepTimer.startTime]);
+	}, [isActive, startTime, durationMinutes, triggerSleep]);
 
 	const sleepTimerActions = useMemo(
 		() => ({

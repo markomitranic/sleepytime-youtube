@@ -1,9 +1,6 @@
 "use client";
 
 import { Moon } from "lucide-react";
-import type { RefObject } from "react";
-import { useEffect, useRef } from "react";
-import type { YTPlayer } from "~/components/playlist/PlayerContext";
 import { useSleepyFadeout } from "~/components/SleepyFadeoutContext";
 import { Button } from "~/components/ui/button";
 import {
@@ -23,10 +20,6 @@ export function VideoEndedDialog({
 	onRemoveAndPlayNext,
 	onPlayNext,
 	onDismiss,
-	playerInstanceRef,
-	currentVideoId,
-	sleepTimerIsActive,
-	onShowDialog,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -34,46 +27,8 @@ export function VideoEndedDialog({
 	onRemoveAndPlayNext: () => void;
 	onPlayNext: () => void;
 	onDismiss: () => void;
-	playerInstanceRef: RefObject<YTPlayer | null>;
-	currentVideoId: string | undefined;
-	sleepTimerIsActive: boolean;
-	onShowDialog: (videoId: string) => void;
 }) {
 	const { isFadedOut } = useSleepyFadeout();
-	const dialogShownForVideoRef = useRef<string | undefined>(undefined);
-	const timeCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
-	// Show dialog 20s before video end (skip when sleep timer active)
-	useEffect(() => {
-		dialogShownForVideoRef.current = undefined;
-		if (!playerInstanceRef.current || !currentVideoId) return;
-		if (timeCheckIntervalRef.current)
-			clearInterval(timeCheckIntervalRef.current);
-
-		timeCheckIntervalRef.current = setInterval(() => {
-			try {
-				if (!playerInstanceRef.current?.getCurrentTime) return;
-				const t = playerInstanceRef.current.getCurrentTime();
-				const d = playerInstanceRef.current.getDuration();
-				if (d > 0 && t > 0 && !sleepTimerIsActive) {
-					const remaining = d - t;
-					if (
-						remaining <= 20 &&
-						remaining > 0 &&
-						dialogShownForVideoRef.current !== currentVideoId
-					) {
-						dialogShownForVideoRef.current = currentVideoId;
-						onShowDialog(currentVideoId);
-					}
-				}
-			} catch {}
-		}, 1000);
-
-		return () => {
-			if (timeCheckIntervalRef.current)
-				clearInterval(timeCheckIntervalRef.current);
-		};
-	}, [currentVideoId, sleepTimerIsActive, playerInstanceRef, onShowDialog]);
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>

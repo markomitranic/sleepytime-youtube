@@ -409,14 +409,11 @@
 
 /* Asleep: ambient motion freezes, so a video playing all night is the only
    thing keeping the GPU awake. Unlayered to outrank the animation shorthands. */
-[data-asleep]
-	:is(
-		.aurora-background::before,
-		.aurora-background::after,
-		.lamp-breathe,
-		.lock-shimmer,
-		.lock-shimmer > span
-	) {
+[data-asleep] .aurora-background::before,
+[data-asleep] .aurora-background::after,
+[data-asleep] .lamp-breathe,
+[data-asleep] .lock-shimmer,
+[data-asleep] .lock-shimmer > span {
 	animation-play-state: paused;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { preinit } from "react-dom";
 import {
 	syncCaptions,
 	type YTPlayer,
@@ -33,6 +34,8 @@ declare global {
 	}
 }
 
+const ENDING_SOON_SECONDS = 20;
+
 export function useYouTubePlayer({
 	currentVideoId,
 	sleepTimerIsActive,
@@ -52,6 +55,8 @@ export function useYouTubePlayer({
 		captions: boolean;
 	};
 }) {
+	preinit("https://www.youtube.com/iframe_api", { as: "script" });
+
 	const playerRef = useRef<HTMLDivElement>(null);
 	const playerInstanceRef = useRef<YTPlayer | null>(null);
 	const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -67,20 +72,12 @@ export function useYouTubePlayer({
 	videoEndedRef.current = onVideoEnded;
 	playerFnsRef.current = player;
 
-	// Load YouTube IFrame API
-	useEffect(() => {
-		if (!window.YT) {
-			const script = document.createElement("script");
-			script.src = "https://www.youtube.com/iframe_api";
-			script.async = true;
-			document.head.appendChild(script);
-		}
-		window.onYouTubeIframeAPIReady = () => {};
-	}, []);
-
 	// Create player once, reuse via loadVideoById for subsequent videos
 	useEffect(() => {
-		if (!currentVideoId) return;
+		if (!currentVideoId) {
+			playerInstanceRef.current?.pauseVideo?.();
+			return;
+		}
 
 		const p = playerFnsRef.current;
 		currentVideoIdRef.current = currentVideoId;
@@ -193,6 +190,7 @@ export function useYouTubePlayer({
 		if (!player.playerInstance || !currentVideoId) return;
 		if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
 
+		let hasPrompted = false;
 		progressIntervalRef.current = setInterval(() => {
 			if (!player.playerInstance) return;
 			try {
@@ -201,6 +199,12 @@ export function useYouTubePlayer({
 				if (typeof t === "number" && typeof d === "number" && d > 0) {
 					player.updateProgress(t, d);
 					saveProgress(currentVideoId, t, d);
+
+					const isEnding = t > 0 && t < d && d - t <= ENDING_SOON_SECONDS;
+					if (isEnding && !hasPrompted && !sleepTimerIsActiveRef.current) {
+						hasPrompted = true;
+						videoEndedRef.current(currentVideoId);
+					}
 				}
 			} catch {}
 		}, 500);

@@ -8,13 +8,13 @@ https://sleepytime-youtube.net/
 
 No server-side database. No tracking. All user data stays in the browser.
 
-| Data                     | Stored where                       | Sent to          | Retention                 |
-| ------------------------ | ---------------------------------- | ---------------- | ------------------------- |
-| Name, email, avatar      | Encrypted session cookie (browser) | Nobody           | Until sign-out            |
-| YouTube access token     | Encrypted session cookie           | YouTube API only | Until expiry or sign-out  |
-| Current playlist & video | localStorage (browser)             | Nobody           | Until cleared             |
-| Video playback progress  | localStorage (browser)             | Nobody           | Auto-deleted after 7 days |
-| Analytics / tracking     | _Not collected_                    | Nobody           | N/A                       |
+| Data                     | Stored where                       | Sent to          | Retention                  |
+| ------------------------ | ---------------------------------- | ---------------- | -------------------------- |
+| Name, email, avatar      | Encrypted session cookie (browser) | Nobody           | Until sign-out             |
+| YouTube access token     | Encrypted session cookie           | YouTube API only | Until expiry or sign-out   |
+| Current playlist & video | localStorage (browser)             | Nobody           | Until cleared              |
+| Video playback progress  | localStorage (browser)             | Nobody           | Auto-deleted after 30 days |
+| Analytics / tracking     | _Not collected_                    | Nobody           | N/A                        |
 
 Full details: [Privacy Policy](https://sleepytime-youtube.net/privacy)
 
@@ -32,7 +32,6 @@ Full details: [Privacy Policy](https://sleepytime-youtube.net/privacy)
 - Dark mode is always on via `className="dark"` on the root `html` (`src/app/layout.tsx`).
 - React Query provider lives in `src/app/providers.tsx` and is wired in `src/app/layout.tsx`.
 - YouTube helpers in `src/lib/youtube.ts`:
-  - `extractPlaylistIdFromUrl(input)` — parses the `list` param.
   - `fetchPlaylistItems({ apiKey, playlistId, pageToken })` — pages through YouTube Data API v3 `playlistItems` and maps id/title/thumbnail/videoId.
   - `fetchPlaylistSnippet({ apiKey, playlistId })` — fetches playlist title (optional display).
 - Environment variables are validated in `src/env.js`. Client-side key is `NEXT_PUBLIC_YOUTUBE_API_KEY`.

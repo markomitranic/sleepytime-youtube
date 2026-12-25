@@ -35,15 +35,6 @@ export function isUnsupportedUserPlaylistId(id: string): boolean {
 	return /^(LL|WL|HL|RD|FL)/.test(id);
 }
 
-export function extractPlaylistIdFromUrl(input: string): string | null {
-	try {
-		const url = new URL(input);
-		return url.searchParams.get("list") ?? null;
-	} catch {
-		return null;
-	}
-}
-
 // --- Shared fetch utility with auth retry logic ---
 
 type YoutubeFetchOptions = {
@@ -317,42 +308,6 @@ export async function fetchUserPlaylists({
 	return all;
 }
 
-export async function addVideoToPlaylist({
-	accessToken,
-	playlistId,
-	videoId,
-	position,
-	refreshToken,
-}: {
-	accessToken: string;
-	playlistId: string;
-	videoId: string;
-	position?: number;
-	refreshToken?: () => Promise<string | null>;
-}): Promise<void> {
-	const url = new URL("https://www.googleapis.com/youtube/v3/playlistItems");
-	url.searchParams.set("part", "snippet");
-
-	const res = await youtubeFetch({
-		url,
-		method: "POST",
-		accessToken,
-		refreshToken,
-		body: {
-			snippet: {
-				playlistId,
-				resourceId: { kind: "youtube#video", videoId },
-				...(position !== undefined && { position }),
-			},
-		},
-	});
-
-	if (!res.ok) {
-		const text = await res.text().catch(() => "");
-		throwYouTubeError(res, text, "add to playlist");
-	}
-}
-
 export async function deletePlaylistItem({
 	accessToken,
 	playlistItemId,
@@ -516,52 +471,4 @@ export async function rateVideo({
 		const text = await res.text().catch(() => "");
 		throwYouTubeError(res, text, "rate video");
 	}
-}
-
-export async function fetchVideosByIds({
-	apiKey,
-	accessToken,
-	videoIds,
-	refreshToken,
-}: AuthParams & {
-	videoIds: string[];
-}): Promise<YouTubePlaylistItem[]> {
-	if (!videoIds.length) return [];
-
-	const results: YouTubePlaylistItem[] = [];
-
-	for (let i = 0; i < videoIds.length; i += 50) {
-		const ids = videoIds.slice(i, i + 50);
-		const url = new URL("https://www.googleapis.com/youtube/v3/videos");
-		url.searchParams.set("part", "snippet,contentDetails");
-		url.searchParams.set("id", ids.join(","));
-
-		const res = await youtubeFetch({ url, apiKey, accessToken, refreshToken });
-		if (!res.ok) continue;
-
-		const json = await res.json();
-		for (const item of json.items ?? []) {
-			if (!item.id) continue;
-			const s = item.snippet ?? {};
-			results.push({
-				id: item.id,
-				title: s.title ?? "Untitled",
-				videoId: item.id,
-				thumbnailUrl: pickThumbnail(s.thumbnails),
-				channelTitle: s.channelTitle,
-				channelId: s.channelId,
-				publishedAt: s.publishedAt,
-				durationSeconds: item.contentDetails?.duration
-					? parseISO8601Duration(item.contentDetails.duration)
-					: undefined,
-			});
-		}
-	}
-
-	const order = new Map(videoIds.map((id, idx) => [id, idx] as const));
-	results.sort(
-		(a, b) =>
-			(order.get(a.videoId ?? "") ?? 0) - (order.get(b.videoId ?? "") ?? 0),
-	);
-	return results;
 }

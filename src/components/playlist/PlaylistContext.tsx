@@ -277,7 +277,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 				channelTitle: fromItems.channelTitle,
 			};
 		}
-		if (persistedState && persistedState.currentVideoId === currentVideoId) {
+		if (currentVideoId && persistedState?.currentVideoId === currentVideoId) {
 			return {
 				title: persistedState.currentVideoTitle,
 				thumbnailUrl: persistedState.currentVideoThumbnail,

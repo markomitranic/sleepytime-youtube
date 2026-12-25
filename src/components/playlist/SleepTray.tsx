@@ -31,6 +31,10 @@ export function SleepTray({
 		if (open) setTempMinutes(playlist.sleepTimer.durationMinutes);
 	}, [open, playlist.sleepTimer.durationMinutes]);
 
+	const { startTime = 0, durationMinutes } = playlist.sleepTimer;
+	const elapsedMinutes = (Date.now() - startTime) / 60_000;
+	const remainingMinutes = Math.ceil(durationMinutes - elapsedMinutes);
+
 	const handleAdjust = (adjustment: number) => {
 		setTempMinutes((prev) => Math.max(5, Math.min(180, prev + adjustment)));
 	};
@@ -90,8 +94,7 @@ export function SleepTray({
 					</p>
 					{playlist.sleepTimer.isActive && (
 						<p className="mt-1 text-xs text-(--phosphor)">
-							Current timer: {playlist.sleepTimer.remainingMinutes ?? 0} minutes
-							remaining
+							Current timer: {remainingMinutes} minutes remaining
 						</p>
 					)}
 				</div>

@@ -6,9 +6,6 @@ import { cn } from "~/lib/utils";
 
 /**
  * The room's drifting glow, gone while the UI sleeps.
- *
- * Its blobs are the app's largest animated layers, so each page mounts exactly
- * one instead of stacking covered copies.
  * @example <AuroraBackground />
  */
 export function AuroraBackground({

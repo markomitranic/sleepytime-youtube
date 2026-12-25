@@ -1,9 +1,8 @@
 "use client";
 
 import type { DragEndEvent } from "@dnd-kit/core";
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { preconnect, preload } from "react-dom";
+import { preconnect } from "react-dom";
 import { toast } from "sonner";
 import { AccountTray } from "~/components/auth/AccountTray";
 import { useAuth } from "~/components/auth/AuthContext";
@@ -13,28 +12,16 @@ import { LockScreen } from "~/components/playlist/LockScreen";
 import { usePlayer } from "~/components/playlist/PlayerContext";
 import { usePlaylist } from "~/components/playlist/PlaylistContext";
 import { PlaylistTray } from "~/components/playlist/PlaylistTray";
+import { QueueDrawer } from "~/components/playlist/QueueDrawer";
 import { ScreenCurtain } from "~/components/playlist/ScreenCurtain";
 import { SleepTimerExpiryOverlay } from "~/components/playlist/SleepTimerExpiryOverlay";
 import { SleepTray } from "~/components/playlist/SleepTray";
 import { useYouTubePlayer } from "~/components/playlist/useYouTubePlayer";
+import { VideoEndedDialog } from "~/components/playlist/VideoEndedDialog";
 import { useKeepAwake, WakeShield } from "~/components/SleepyFadeoutContext";
 import { useUserPlaylists } from "~/lib/queries";
 import { cn } from "~/lib/utils";
 import { clearSavedProgress } from "~/lib/videoProgress";
-
-// Fetched right after the player mounts, so drag-and-drop and dialog code
-// never delays the first frame
-const QueueDrawer = dynamic(
-	() => import("~/components/playlist/QueueDrawer").then((m) => m.QueueDrawer),
-	{ ssr: false },
-);
-const VideoEndedDialog = dynamic(
-	() =>
-		import("~/components/playlist/VideoEndedDialog").then(
-			(m) => m.VideoEndedDialog,
-		),
-	{ ssr: false },
-);
 
 /**
  * The full player chassis: screen, deck, trays and drawers.
@@ -45,9 +32,7 @@ const VideoEndedDialog = dynamic(
  * @example <Player /> // /player direct load, screen live immediately
  */
 export function Player({ screenLive = true }: { screenLive?: boolean }) {
-	preconnect("https://www.youtube.com");
 	preconnect("https://i.ytimg.com");
-	preload("https://www.youtube.com/iframe_api", { as: "script" });
 
 	const playlist = usePlaylist();
 	const player = usePlayer();
@@ -177,11 +162,6 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 		setEndedOpen(false);
 	}, [currentVideoId, advanceToNext]);
 
-	const handleShowDialog = useCallback((videoId: string) => {
-		endedVideoIdRef.current = videoId;
-		setEndedOpen(true);
-	}, []);
-
 	const handleDeleteItem = useCallback(
 		async (itemId: string) => {
 			if (!auth.isAuthenticated || !auth.accessToken) {
@@ -275,10 +255,6 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 				onRemoveAndPlayNext={handleRemoveAndPlayNext}
 				onPlayNext={handlePlayNext}
 				onDismiss={() => setEndedOpen(false)}
-				playerInstanceRef={playerInstanceRef}
-				currentVideoId={currentVideoId}
-				sleepTimerIsActive={playlist.sleepTimer.isActive}
-				onShowDialog={handleShowDialog}
 			/>
 
 			{/* One unified layout: huge video on top, the deck below, nothing scrolls */}
@@ -290,7 +266,7 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 				<div className="flex min-h-0 flex-1 items-start justify-center px-2.5 pt-2.5 [container-type:size]">
 					<div
 						data-player-screen
-						className="relative aspect-video w-[min(100%,177.78cqh)] overflow-hidden rounded-sm glass-panel"
+						className="relative isolate aspect-video w-[min(100%,177.78cqh)] overflow-hidden rounded-sm glass-panel"
 						// Mid-fold the glass is a clear window: the folding page behind
 						// the chassis stays visible through the bezel. Inline because
 						// .glass-panel's unlayered background outranks any utility.

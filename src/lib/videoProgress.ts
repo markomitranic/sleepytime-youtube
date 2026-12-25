@@ -11,16 +11,15 @@ type SavedProgress = {
 
 let pending: { videoId: string; progress: SavedProgress } | null = null;
 let lastFlushedAt = 0;
-let parsedFrom = "{}";
-let parsed: Record<string, SavedProgress> = {};
 
-function readAll() {
-	const raw = localStorage.getItem(STORAGE_KEY) ?? "{}";
-	if (raw === parsedFrom) return parsed;
-
-	parsed = JSON.parse(raw);
-	parsedFrom = raw;
-	return parsed;
+function readAll(): Record<string, SavedProgress> {
+	const all: Record<string, SavedProgress> = JSON.parse(
+		localStorage.getItem(STORAGE_KEY) ?? "{}",
+	);
+	const oldest = Date.now() - MAX_AGE_MS;
+	return Object.fromEntries(
+		Object.entries(all).filter(([, saved]) => saved.timestamp >= oldest),
+	);
 }
 
 /**
@@ -65,8 +64,6 @@ export function getSavedProgress(videoId: string): number | null {
 			pending?.videoId === videoId ? pending.progress : readAll()[videoId];
 		if (!saved?.currentTime || !saved?.duration) return null;
 		if (saved.duration - saved.currentTime < NEARLY_DONE_SECONDS) return null;
-		if (saved.timestamp && Date.now() - saved.timestamp > MAX_AGE_MS)
-			return null;
 		return saved.currentTime;
 	} catch {
 		return null;
