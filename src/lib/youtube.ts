@@ -317,50 +317,6 @@ export async function fetchUserPlaylists({
 	return all;
 }
 
-export async function fetchPlaylistsByIds({
-	apiKey,
-	accessToken,
-	playlistIds,
-	refreshToken,
-}: AuthParams & {
-	playlistIds: string[];
-}): Promise<YouTubeUserPlaylist[]> {
-	if (!playlistIds.length) return [];
-
-	const results: YouTubeUserPlaylist[] = [];
-
-	for (let i = 0; i < playlistIds.length; i += 50) {
-		const ids = playlistIds.slice(i, i + 50);
-		const url = new URL("https://www.googleapis.com/youtube/v3/playlists");
-		url.searchParams.set("part", "snippet,contentDetails,status");
-		url.searchParams.set("id", ids.join(","));
-
-		const res = await youtubeFetch({ url, apiKey, accessToken, refreshToken });
-		if (!res.ok) continue;
-
-		const json = await res.json();
-		const mapped = (json.items ?? [])
-			// biome-ignore lint/suspicious/noExplicitAny: untyped YouTube API response
-			.filter((p: any) => Boolean(p.id))
-			// biome-ignore lint/suspicious/noExplicitAny: untyped YouTube API response
-			.map((p: any) => ({
-				id: p.id as string,
-				title: p.snippet?.title ?? "Untitled",
-				thumbnailUrl: pickThumbnail(p.snippet?.thumbnails),
-				itemCount: p.contentDetails?.itemCount,
-				channelTitle: p.snippet?.channelTitle,
-				channelId: p.snippet?.channelId,
-				isPrivate: p.status?.privacyStatus === "private",
-				privacyStatus: parsePrivacyStatus(p.status?.privacyStatus),
-			}));
-		results.push(...mapped);
-	}
-
-	const order = new Map(playlistIds.map((id, idx) => [id, idx] as const));
-	results.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-	return results;
-}
-
 export async function addVideoToPlaylist({
 	accessToken,
 	playlistId,

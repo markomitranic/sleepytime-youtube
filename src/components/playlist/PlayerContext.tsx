@@ -5,6 +5,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useMemo,
 	useState,
 } from "react";
 
@@ -26,24 +27,23 @@ export type YTPlayer = {
 type PlayerState = {
 	isPlaying: boolean;
 	captions: boolean;
-	currentTime: number;
-	duration: number;
 	playerInstance: YTPlayer | null;
 };
 
 type PlayerActions = {
-	updateProgress: (time: number, duration: number, videoId?: string) => void;
+	updateProgress: (time: number, duration: number) => void;
 	setPlayerInstance: (instance: YTPlayer | null) => void;
 	setIsPlaying: (playing: boolean) => void;
-	getSavedProgress: (videoId: string) => number | null;
-	clearSavedProgress: (videoId: string) => void;
 	toggleCaptions: () => void;
 };
 
-const PROGRESS_STORAGE_KEY = "sleepytime-video-progress";
 const CAPTIONS_STORAGE_KEY = "sleepytime-captions";
 
 const PlayerContext = createContext<(PlayerState & PlayerActions) | null>(null);
+
+type PlaybackProgress = { currentTime: number; duration: number };
+
+const PlaybackProgressContext = createContext<PlaybackProgress | null>(null);
 
 type CaptionTrack = { languageCode?: string; kind?: string };
 
@@ -82,56 +82,19 @@ function pickCaptionTrack(tracks: CaptionTrack[] = []) {
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [captions, setCaptions] = useState(false);
-	const [currentTime, setCurrentTime] = useState(0);
-	const [duration, setDuration] = useState(0);
+	const [progress, setProgress] = useState<PlaybackProgress>({
+		currentTime: 0,
+		duration: 0,
+	});
 	const [playerInstance, setPlayerInstance] = useState<YTPlayer | null>(null);
 
-	const updateProgress = useCallback(
-		(time: number, dur: number, videoId?: string) => {
-			setCurrentTime(time);
-			setDuration(dur);
-
-			if (videoId && dur > 0) {
-				try {
-					const progress = JSON.parse(
-						localStorage.getItem(PROGRESS_STORAGE_KEY) || "{}",
-					);
-					progress[videoId] = {
-						currentTime: time,
-						duration: dur,
-						timestamp: Date.now(),
-					};
-					localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
-				} catch {}
-			}
-		},
-		[],
-	);
-
-	const getSavedProgress = useCallback((videoId: string): number | null => {
-		try {
-			const progress = JSON.parse(
-				localStorage.getItem(PROGRESS_STORAGE_KEY) || "{}",
-			);
-			const saved = progress[videoId];
-			if (!saved?.currentTime || !saved?.duration) return null;
-			if (saved.duration - saved.currentTime < 10) return null;
-			const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-			if (saved.timestamp && saved.timestamp < thirtyDaysAgo) return null;
-			return saved.currentTime;
-		} catch {
-			return null;
-		}
-	}, []);
-
-	const clearSavedProgress = useCallback((videoId: string) => {
-		try {
-			const progress = JSON.parse(
-				localStorage.getItem(PROGRESS_STORAGE_KEY) || "{}",
-			);
-			delete progress[videoId];
-			localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
-		} catch {}
+	const updateProgress = useCallback((time: number, duration: number) => {
+		const currentTime = Math.floor(time);
+		setProgress((prev) => {
+			const isSame =
+				prev.currentTime === currentTime && prev.duration === duration;
+			return isSame ? prev : { currentTime, duration };
+		});
 	}, []);
 
 	useEffect(() => {
@@ -140,34 +103,48 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 		} catch {}
 	}, []);
 
-	function toggleCaptions() {
+	const toggleCaptions = useCallback(() => {
 		const next = !captions;
 		setCaptions(next);
 		syncCaptions(playerInstance, next);
 		try {
 			localStorage.setItem(CAPTIONS_STORAGE_KEY, next ? "on" : "off");
 		} catch {}
-	}
+	}, [captions, playerInstance]);
+
+	const player = useMemo(
+		() => ({
+			isPlaying,
+			captions,
+			playerInstance,
+			updateProgress,
+			setPlayerInstance,
+			setIsPlaying,
+			toggleCaptions,
+		}),
+		[isPlaying, captions, playerInstance, updateProgress, toggleCaptions],
+	);
 
 	return (
-		<PlayerContext.Provider
-			value={{
-				isPlaying,
-				captions,
-				currentTime,
-				duration,
-				playerInstance,
-				updateProgress,
-				setPlayerInstance,
-				setIsPlaying,
-				getSavedProgress,
-				clearSavedProgress,
-				toggleCaptions,
-			}}
-		>
-			{children}
+		<PlayerContext.Provider value={player}>
+			<PlaybackProgressContext.Provider value={progress}>
+				{children}
+			</PlaybackProgressContext.Provider>
 		</PlayerContext.Provider>
 	);
+}
+
+/**
+ * Playback position in whole seconds. Re-renders the caller every second while
+ * playing, so read it only in the small components that show it.
+ * @example const { currentTime, duration } = usePlaybackProgress();
+ */
+export function usePlaybackProgress() {
+	const progress = useContext(PlaybackProgressContext);
+	if (!progress) {
+		throw new Error("usePlaybackProgress must be used within a PlayerProvider");
+	}
+	return progress;
 }
 
 export function usePlayer() {

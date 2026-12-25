@@ -7,6 +7,7 @@ const config = {
 		NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? "dev",
 	},
 	images: {
+		formats: ["image/avif", "image/webp"],
 		minimumCacheTTL: 31536000,
 		remotePatterns: [
 			{

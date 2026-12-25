@@ -213,11 +213,7 @@ export function FoldStage() {
 				>
 					{/* The machine's own scene: opaque aurora backdrop that covers the
 					    page as the layer rises — masked with a hole at the glass */}
-					<div
-						ref={backdropRef}
-						className="aurora-background absolute inset-0"
-						aria-hidden
-					/>
+					<AuroraBackground ref={backdropRef} className="absolute" />
 					<div className="h-full max-h-[1024px] w-full max-w-[1366px]">
 						{/* The embed stays dark until the fold seats — the screen goes
 						    live only after the whole keyframe sequence is done */}

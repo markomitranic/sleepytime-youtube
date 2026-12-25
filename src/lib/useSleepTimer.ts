@@ -4,7 +4,7 @@ export type SleepTimer = {
 	isActive: boolean;
 	durationMinutes: number;
 	startTime?: number;
-	remainingSeconds?: number;
+	remainingMinutes?: number;
 	expired?: boolean;
 };
 
@@ -33,7 +33,7 @@ export function useSleepTimer(): {
 			isActive: true,
 			durationMinutes,
 			startTime: Date.now(),
-			remainingSeconds: durationMinutes * 60,
+			remainingMinutes: durationMinutes,
 		});
 	}, []);
 
@@ -58,7 +58,7 @@ export function useSleepTimer(): {
 			isActive: true,
 			durationMinutes: additionalMinutes,
 			startTime: Date.now(),
-			remainingSeconds: additionalMinutes * 60,
+			remainingMinutes: additionalMinutes,
 			expired: false,
 		});
 	}, []);
@@ -75,7 +75,8 @@ export function useSleepTimer(): {
 		setIsPaused(false);
 	}, []);
 
-	// Countdown interval
+	// Checks every second but only re-renders when the shown minute changes:
+	// this state feeds the whole player, all night long
 	useEffect(() => {
 		if (!sleepTimer.isActive || !sleepTimer.startTime) return;
 
@@ -83,16 +84,18 @@ export function useSleepTimer(): {
 			setSleepTimerState((prev) => {
 				if (!prev.isActive || !prev.startTime) return prev;
 
-				const elapsed = Math.floor((Date.now() - prev.startTime) / 1000);
-				const totalSeconds = prev.durationMinutes * 60;
-				const remainingSeconds = Math.max(0, totalSeconds - elapsed);
+				const elapsedMinutes = (Date.now() - prev.startTime) / 60_000;
+				const remainingMinutes = Math.ceil(
+					prev.durationMinutes - elapsedMinutes,
+				);
 
-				if (remainingSeconds <= 0) {
+				if (remainingMinutes <= 0) {
 					setTimeout(() => triggerSleepRef.current?.(), 0);
 					return prev;
 				}
 
-				return { ...prev, remainingSeconds };
+				if (remainingMinutes === prev.remainingMinutes) return prev;
+				return { ...prev, remainingMinutes };
 			});
 		}, 1000);
 

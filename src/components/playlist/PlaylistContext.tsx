@@ -6,6 +6,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -134,7 +135,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 	);
 
 	const snippet = snippetQuery.data ?? null;
-	const isLoading = itemsQuery.isLoading && Boolean(playlistId);
+	const isLoading = Boolean(playlistId) && itemsQuery.isPending;
 	const isRefreshing =
 		Boolean(playlistId) &&
 		(itemsQuery.isRefetching || snippetQuery.isRefetching);
@@ -364,10 +365,10 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 		}
 	}, [playlistId, currentVideoId, allItems, setPersistedState]);
 
-	// Hydrate from localStorage on mount
-	useEffect(() => {
+	// Hydrate from localStorage before first paint. The video can start while the
+	// session is still loading; only the playlist queries wait for it
+	useLayoutEffect(() => {
 		if (hasInitializedFromStorage.current) return;
-		if (!auth.isReady) return;
 		hasInitializedFromStorage.current = true;
 
 		if (persistedState?.playlistId) {
@@ -376,7 +377,6 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 			});
 		}
 	}, [
-		auth.isReady,
 		persistedState?.playlistId,
 		persistedState?.currentVideoId,
 		loadByPlaylistId,

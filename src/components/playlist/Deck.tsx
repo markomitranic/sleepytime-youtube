@@ -6,14 +6,19 @@ import { signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "~/components/auth/AuthContext";
-import { usePlayer } from "~/components/playlist/PlayerContext";
-import { usePlaylist } from "~/components/playlist/PlaylistContext";
+import {
+	usePlaybackProgress,
+	usePlayer,
+} from "~/components/playlist/PlayerContext";
+import {
+	type PlaylistState,
+	usePlaylist,
+} from "~/components/playlist/PlaylistContext";
 import { useSleepyFadeout } from "~/components/SleepyFadeoutContext";
 import { MetalPlayButton } from "~/components/ui/MetalPlayButton";
 import { SegmentBar, SevenSegmentTime } from "~/components/ui/SegmentDisplay";
 import { useRateVideo, useVideoRating } from "~/lib/queries";
 import { cn } from "~/lib/utils";
-import type { YouTubePlaylistItem } from "~/lib/youtube";
 
 /**
  * The deck: one hi-fi faceplate below the video holding everything.
@@ -44,7 +49,7 @@ export function Deck({
 	onOpenSleep,
 	onLock,
 }: {
-	current: YouTubePlaylistItem | undefined;
+	current: PlaylistState["currentVideoMeta"];
 	currentVideoId: string | undefined;
 	isPlaying: boolean;
 	onPlayPause: () => void;
@@ -166,26 +171,27 @@ export function Deck({
  */
 function TimeReadout() {
 	const player = usePlayer();
+	const { currentTime, duration } = usePlaybackProgress();
 	const [scrubTime, setScrubTime] = useState<number | null>(null);
 
-	const time = scrubTime ?? player.currentTime;
-	const progress = player.duration > 0 ? time / player.duration : 0;
-	const remaining = Math.max(0, player.duration - time);
+	const time = scrubTime ?? currentTime;
+	const progress = duration > 0 ? time / duration : 0;
+	const remaining = Math.max(0, duration - time);
 
 	function timeAt(e: React.PointerEvent<HTMLDivElement>) {
 		const rect = e.currentTarget.getBoundingClientRect();
 		const ratio = (e.clientX - rect.left) / rect.width;
-		return Math.min(1, Math.max(0, ratio)) * player.duration;
+		return Math.min(1, Math.max(0, ratio)) * duration;
 	}
 
 	function seekTo(seconds: number) {
-		const target = Math.min(player.duration, Math.max(0, seconds));
+		const target = Math.min(duration, Math.max(0, seconds));
 		player.playerInstance?.seekTo(target, true);
-		player.updateProgress(target, player.duration);
+		player.updateProgress(target, duration);
 	}
 
 	function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-		if (player.duration <= 0) return;
+		if (duration <= 0) return;
 		e.currentTarget.setPointerCapture(e.pointerId);
 		setScrubTime(timeAt(e));
 	}
@@ -202,8 +208,8 @@ function TimeReadout() {
 	}
 
 	function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
-		if (e.key === "ArrowLeft") seekTo(player.currentTime - 15);
-		if (e.key === "ArrowRight") seekTo(player.currentTime + 15);
+		if (e.key === "ArrowLeft") seekTo(currentTime - 15);
+		if (e.key === "ArrowRight") seekTo(currentTime + 15);
 	}
 
 	return (
@@ -214,7 +220,7 @@ function TimeReadout() {
 				tabIndex={0}
 				aria-label="Seek"
 				aria-valuemin={0}
-				aria-valuemax={Math.round(player.duration)}
+				aria-valuemax={Math.round(duration)}
 				aria-valuenow={Math.round(time)}
 				onPointerDown={handlePointerDown}
 				onPointerMove={handlePointerMove}
@@ -229,7 +235,7 @@ function TimeReadout() {
 					className="w-full"
 				/>
 			</div>
-			{player.duration > 0 && (
+			{duration > 0 && (
 				<SevenSegmentTime
 					seconds={remaining}
 					negative

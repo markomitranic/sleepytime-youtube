@@ -8,8 +8,10 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { useAuth } from "~/components/auth/AuthContext";
 import { usePlaylist } from "~/components/playlist/PlaylistContext";
-import { BUILTIN_PLAYLISTS } from "~/lib/builtinPlaylists";
-import { useBuiltinPlaylists } from "~/lib/queries";
+import {
+	BUILTIN_PLAYLISTS,
+	type BuiltinPlaylist,
+} from "~/lib/builtinPlaylists";
 import { cn } from "~/lib/utils";
 
 /**
@@ -72,14 +74,10 @@ function PlaylistCard({
 	isPlaying,
 	onSelect,
 }: {
-	playlist: { id: string; title?: string; thumbnailUrl?: string | null };
+	playlist: BuiltinPlaylist;
 	isPlaying: boolean;
 	onSelect: (id: string) => void;
 }) {
-	const builtin = BUILTIN_PLAYLISTS.find((b) => b.id === playlist.id);
-	const thumbnail = playlist.thumbnailUrl ?? builtin?.thumbnail;
-	const title = playlist.title ?? builtin?.title ?? "Playlist";
-
 	return (
 		<button
 			type="button"
@@ -91,17 +89,13 @@ function PlaylistCard({
 		>
 			{/* Program window */}
 			<div className="relative aspect-4/3 overflow-hidden rounded-[2px]">
-				{thumbnail ? (
-					<Image
-						src={thumbnail}
-						alt={title}
-						fill
-						className="object-cover brightness-[0.7] transition-[filter] duration-500 group-hover:brightness-[0.88]"
-						sizes="(max-width: 640px) 45vw, 240px"
-					/>
-				) : (
-					<div className="absolute inset-0 bg-secondary" />
-				)}
+				<Image
+					src={playlist.thumbnail}
+					alt={playlist.title}
+					fill
+					className="object-cover brightness-[0.7] transition-[filter] duration-500 group-hover:brightness-[0.88]"
+					sizes="(max-width: 640px) 45vw, 240px"
+				/>
 				<div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-black/15" />
 				{/* Status lamp: lit phosphor when live, dim amber when idle */}
 				{isPlaying ? (
@@ -124,7 +118,7 @@ function PlaylistCard({
 						isPlaying ? "phos-text" : "text-[#b3a288]/85",
 					)}
 				>
-					{title}
+					{playlist.title}
 				</p>
 			</div>
 		</button>
@@ -173,8 +167,6 @@ export function HomeContent({
 	const playlist = usePlaylist();
 	const auth = useAuth();
 
-	const { data: builtinPlaylists } = useBuiltinPlaylists(true);
-
 	useEffect(() => {
 		if (!playlist.error) return;
 		const message = playlist.error;
@@ -195,21 +187,6 @@ export function HomeContent({
 		});
 	}, [playlist.error, playlist.errorDetails]);
 
-	const fallbackPlaylists = BUILTIN_PLAYLISTS.filter((b) => b.thumbnail).map(
-		(b) => ({
-			id: b.id,
-			title: b.title ?? b.shortLabel,
-			thumbnailUrl: b.thumbnail ?? null,
-			itemCount: 0,
-			privacyStatus: "public" as const,
-		}),
-	);
-
-	const displayPlaylists =
-		builtinPlaylists && builtinPlaylists.length > 0
-			? builtinPlaylists
-			: fallbackPlaylists;
-
 	return (
 		<main
 			className={cn(
@@ -228,7 +205,9 @@ export function HomeContent({
 							width={1200}
 							height={600}
 							className="block h-auto w-full brightness-[0.82] contrast-[1.06]"
-							priority={variant === "page"}
+							sizes="(max-width: 1024px) 100vw, 1024px"
+							preload={variant === "page"}
+							fetchPriority={variant === "page" ? "high" : "auto"}
 						/>
 					</div>
 				</figure>
@@ -278,7 +257,7 @@ export function HomeContent({
 							some "SkyrimPlus Homes" or "Baumgartner Restoration".
 						</p>
 						<div className="grid grid-cols-2 gap-4">
-							{displayPlaylists.map((p) => (
+							{BUILTIN_PLAYLISTS.map((p) => (
 								<PlaylistCard
 									key={p.id}
 									playlist={p}

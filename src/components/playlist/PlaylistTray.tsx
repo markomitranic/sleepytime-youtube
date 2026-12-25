@@ -6,8 +6,13 @@ import { useAuth } from "~/components/auth/AuthContext";
 import { DeckTray } from "~/components/playlist/DeckTray";
 import { usePlaylist } from "~/components/playlist/PlaylistContext";
 import { Badge } from "~/components/ui/badge";
-import { useBuiltinPlaylists, useUserPlaylists } from "~/lib/queries";
+import { BUILTIN_PLAYLISTS } from "~/lib/builtinPlaylists";
+import { useUserPlaylists } from "~/lib/queries";
 import { cn } from "~/lib/utils";
+
+const SORTED_BUILTINS = [...BUILTIN_PLAYLISTS].sort((a, b) =>
+	a.title.localeCompare(b.title),
+);
 
 /**
  * The cassette bay: the playlist library inside a DeckTray door.
@@ -27,7 +32,6 @@ export function PlaylistTray({
 	const auth = useAuth();
 	const playlist = usePlaylist();
 	const { data: userPlaylists } = useUserPlaylists();
-	const { data: builtinPlaylists } = useBuiltinPlaylists(true);
 
 	const handleSelect = async (playlistId: string) => {
 		onOpenChange(false);
@@ -36,9 +40,6 @@ export function PlaylistTray({
 
 	const sortedUserPlaylists = [...(userPlaylists ?? [])].sort((a, b) =>
 		a.title.localeCompare(b.title),
-	);
-	const sortedBuiltins = [...(builtinPlaylists ?? [])].sort((a, b) =>
-		(a.title ?? "").localeCompare(b.title ?? ""),
 	);
 
 	return (
@@ -81,12 +82,11 @@ export function PlaylistTray({
 
 			{/* Built-in playlists */}
 			<div className="space-y-1">
-				{sortedBuiltins.map((p) => (
+				{SORTED_BUILTINS.map((p) => (
 					<TrayRow
 						key={p.id}
-						title={p.title ?? "Playlist"}
-						thumbnailUrl={p.thumbnailUrl}
-						subtitle={p.itemCount ? `${p.itemCount} videos` : undefined}
+						title={p.title}
+						thumbnailUrl={p.thumbnail}
 						isPlaying={playlist.playlistId === p.id}
 						onClick={() => handleSelect(p.id)}
 					/>

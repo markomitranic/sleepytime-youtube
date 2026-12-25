@@ -5,13 +5,10 @@ import "~/styles/globals.css";
 import { Toaster } from "sonner";
 import { CookieBanner } from "~/components/CookieBanner";
 import { DeployRefresh } from "~/components/DeployRefresh";
-import { GlobalLoadingProvider } from "~/components/GlobalLoadingContext";
 import { GlobalLoadingIndicator } from "~/components/GlobalLoadingIndicator";
 import { InstallPrompt } from "~/components/InstallPrompt";
 import { PlayerProvider } from "~/components/playlist/PlayerContext";
-import { ServiceWorkerKillSwitch } from "~/components/ServiceWorkerKillSwitch";
 import { SleepyFadeoutProvider } from "~/components/SleepyFadeoutContext";
-import { AuroraBackground } from "./AuroraBackground";
 import { AppProviders } from "./providers";
 
 export const viewport: Viewport = {
@@ -96,23 +93,19 @@ export default function RootLayout({
 			>
 				<AppProviders>
 					<PlayerProvider>
-						<GlobalLoadingProvider>
-							<SleepyFadeoutProvider>
-								<GlobalLoadingIndicator />
-								<AuroraBackground />
-								{children}
-								<Toaster
-									theme="dark"
-									richColors
-									position="bottom-center"
-									closeButton
-								/>
-								<CookieBanner />
-								<InstallPrompt />
-								<ServiceWorkerKillSwitch />
-								<DeployRefresh />
-							</SleepyFadeoutProvider>
-						</GlobalLoadingProvider>
+						<SleepyFadeoutProvider>
+							<GlobalLoadingIndicator />
+							{children}
+							<Toaster
+								theme="dark"
+								richColors
+								position="bottom-center"
+								closeButton
+							/>
+							<CookieBanner />
+							<InstallPrompt />
+							<DeployRefresh />
+						</SleepyFadeoutProvider>
 					</PlayerProvider>
 				</AppProviders>
 			</body>

@@ -1,26 +1,40 @@
 "use client";
 
 import type { DragEndEvent } from "@dnd-kit/core";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { preconnect, preload } from "react-dom";
 import { toast } from "sonner";
 import { AccountTray } from "~/components/auth/AccountTray";
 import { useAuth } from "~/components/auth/AuthContext";
-import { useGlobalLoading } from "~/components/GlobalLoadingContext";
 import { HomeScreenMenu } from "~/components/home/HomeScreenMenu";
 import { Deck } from "~/components/playlist/Deck";
 import { LockScreen } from "~/components/playlist/LockScreen";
 import { usePlayer } from "~/components/playlist/PlayerContext";
 import { usePlaylist } from "~/components/playlist/PlaylistContext";
 import { PlaylistTray } from "~/components/playlist/PlaylistTray";
-import { QueueDrawer } from "~/components/playlist/QueueDrawer";
 import { ScreenCurtain } from "~/components/playlist/ScreenCurtain";
 import { SleepTimerExpiryOverlay } from "~/components/playlist/SleepTimerExpiryOverlay";
 import { SleepTray } from "~/components/playlist/SleepTray";
 import { useYouTubePlayer } from "~/components/playlist/useYouTubePlayer";
-import { VideoEndedDialog } from "~/components/playlist/VideoEndedDialog";
 import { useKeepAwake, WakeShield } from "~/components/SleepyFadeoutContext";
 import { useUserPlaylists } from "~/lib/queries";
 import { cn } from "~/lib/utils";
+import { clearSavedProgress } from "~/lib/videoProgress";
+
+// Fetched right after the player mounts, so drag-and-drop and dialog code
+// never delays the first frame
+const QueueDrawer = dynamic(
+	() => import("~/components/playlist/QueueDrawer").then((m) => m.QueueDrawer),
+	{ ssr: false },
+);
+const VideoEndedDialog = dynamic(
+	() =>
+		import("~/components/playlist/VideoEndedDialog").then(
+			(m) => m.VideoEndedDialog,
+		),
+	{ ssr: false },
+);
 
 /**
  * The full player chassis: screen, deck, trays and drawers.
@@ -31,6 +45,10 @@ import { cn } from "~/lib/utils";
  * @example <Player /> // /player direct load, screen live immediately
  */
 export function Player({ screenLive = true }: { screenLive?: boolean }) {
+	preconnect("https://www.youtube.com");
+	preconnect("https://i.ytimg.com");
+	preload("https://www.youtube.com/iframe_api", { as: "script" });
+
 	const playlist = usePlaylist();
 	const player = usePlayer();
 	const auth = useAuth();
@@ -52,10 +70,6 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 
 	useKeepAwake(openPanel !== null);
 	useKeepAwake(Boolean(currentVideoId) && !player.isPlaying);
-
-	// Declarative loading from mutations
-	useGlobalLoading("delete-item", playlist.deleteMutation.isPending);
-	useGlobalLoading("reorder-item", playlist.reorderMutation.isPending);
 
 	const getNextVideoId = useCallback(
 		(fromVideoId: string | undefined): string | undefined => {
@@ -93,13 +107,13 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 							},
 						},
 					);
-					player.clearSavedProgress(videoId);
+					clearSavedProgress(videoId);
 				}
 			}
 
 			if (nextVideoId) playlist.setCurrentVideoId(nextVideoId);
 		},
-		[canEdit, auth.accessToken, playlist, getNextVideoId, player],
+		[canEdit, auth.accessToken, playlist, getNextVideoId],
 	);
 
 	const onVideoEnded = useCallback((videoId: string) => {
@@ -189,7 +203,7 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 
 			try {
 				await playlist.deleteMutation.mutateAsync({ playlistItemId: itemId });
-				if (item.videoId) player.clearSavedProgress(item.videoId);
+				if (item.videoId) clearSavedProgress(item.videoId);
 				if (wasCurrentVideo) {
 					const nextId = getNextVideoId(item.videoId);
 					if (nextId) playlist.setCurrentVideoId(nextId);
@@ -206,7 +220,6 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 			currentVideoId,
 			playlist,
 			getNextVideoId,
-			player,
 		],
 	);
 
@@ -250,8 +263,6 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 			playerInstanceRef.current.playVideo();
 		}
 	}, [playlist.isPaused, playerInstanceRef]);
-
-	const current = playlist.items.find((i) => i.videoId === currentVideoId);
 
 	return (
 		<>
@@ -330,7 +341,7 @@ export function Player({ screenLive = true }: { screenLive?: boolean }) {
 					/>
 					<div className="relative z-30">
 						<Deck
-							current={current}
+							current={playlist.currentVideoMeta}
 							currentVideoId={currentVideoId}
 							isPlaying={player.isPlaying}
 							onPlayPause={handlePlayPause}

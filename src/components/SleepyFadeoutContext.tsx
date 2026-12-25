@@ -5,6 +5,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -12,8 +13,9 @@ import { useEmbedTap } from "~/lib/useEmbedTap";
 
 const IDLE_TIMEOUT_MS = 5000;
 
-const SleepyFadeoutContext = createContext<{
-	isFadedOut: boolean;
+const IsFadedOutContext = createContext<boolean | null>(null);
+
+const SleepyActionsContext = createContext<{
 	setHold: (held: boolean) => void;
 	wake: () => void;
 	fadeOut: () => void;
@@ -31,25 +33,30 @@ export function SleepyFadeoutProvider({
 	children: React.ReactNode;
 }) {
 	const [isFadedOut, setIsFadedOut] = useState(false);
-	const [holdCount, setHoldCount] = useState(0);
 	const isFadedOutRef = useRef(false);
+	const holdCountRef = useRef(0);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	const setHold = useCallback((held: boolean) => {
-		setHoldCount((count) => Math.max(0, count + (held ? 1 : -1)));
-	}, []);
-
-	const isHeld = holdCount > 0;
 	const wake = useCallback(() => {
 		isFadedOutRef.current = false;
 		setIsFadedOut(false);
 		if (timerRef.current) clearTimeout(timerRef.current);
-		if (isHeld) return;
+		if (holdCountRef.current > 0) return;
 		timerRef.current = setTimeout(() => {
 			isFadedOutRef.current = true;
 			setIsFadedOut(true);
 		}, IDLE_TIMEOUT_MS);
-	}, [isHeld]);
+	}, []);
+
+	const setHold = useCallback(
+		(held: boolean) => {
+			const wasHeld = holdCountRef.current > 0;
+			holdCountRef.current += held ? 1 : -1;
+			const isHeld = holdCountRef.current > 0;
+			if (isHeld !== wasHeld) wake();
+		},
+		[wake],
+	);
 
 	const fadeOut = useCallback(() => {
 		if (timerRef.current) clearTimeout(timerRef.current);
@@ -93,12 +100,22 @@ export function SleepyFadeoutProvider({
 
 	useEmbedTap(wake);
 
+	// Lets CSS freeze ambient animations while nobody is looking
+	useEffect(() => {
+		document.documentElement.toggleAttribute("data-asleep", isFadedOut);
+	}, [isFadedOut]);
+
+	const actions = useMemo(
+		() => ({ setHold, wake, fadeOut }),
+		[setHold, wake, fadeOut],
+	);
+
 	return (
-		<SleepyFadeoutContext.Provider
-			value={{ isFadedOut, setHold, wake, fadeOut }}
-		>
-			{children}
-		</SleepyFadeoutContext.Provider>
+		<SleepyActionsContext.Provider value={actions}>
+			<IsFadedOutContext.Provider value={isFadedOut}>
+				{children}
+			</IsFadedOutContext.Provider>
+		</SleepyActionsContext.Provider>
 	);
 }
 
@@ -110,7 +127,8 @@ export function SleepyFadeoutProvider({
  * @example <WakeShield /> // inside the deck's or the screen's relative wrapper
  */
 export function WakeShield() {
-	const { isFadedOut, wake } = useSleepyFadeout();
+	const { isFadedOut } = useSleepyFadeout();
+	const { wake } = useSleepyActions();
 	if (!isFadedOut) return null;
 
 	return (
@@ -134,7 +152,7 @@ export function WakeShield() {
  * @example useKeepAwake(openPanel !== null); // no fade while any tray is out
  */
 export function useKeepAwake(active: boolean) {
-	const { setHold } = useSleepyFadeout();
+	const { setHold } = useSleepyActions();
 
 	useEffect(() => {
 		if (!active) return;
@@ -144,15 +162,29 @@ export function useKeepAwake(active: boolean) {
 }
 
 /**
- * Reads the current idle-fade state and hold controls.
+ * Reads whether the UI is asleep. Re-renders the caller on every fade.
  * @example const { isFadedOut } = useSleepyFadeout();
  */
 export function useSleepyFadeout() {
-	const context = useContext(SleepyFadeoutContext);
-	if (!context) {
+	const isFadedOut = useContext(IsFadedOutContext);
+	if (isFadedOut === null) {
 		throw new Error(
 			"useSleepyFadeout must be used within a SleepyFadeoutProvider",
 		);
 	}
-	return context;
+	return { isFadedOut };
+}
+
+/**
+ * Controls the idle fade without re-rendering when it happens.
+ * @example const { wake, fadeOut } = useSleepyActions();
+ */
+export function useSleepyActions() {
+	const actions = useContext(SleepyActionsContext);
+	if (!actions) {
+		throw new Error(
+			"useSleepyActions must be used within a SleepyFadeoutProvider",
+		);
+	}
+	return actions;
 }

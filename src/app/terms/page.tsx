@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuroraBackground } from "~/app/AuroraBackground";
 
 export const metadata: Metadata = {
 	title: "Terms of Service — Sleepytime YouTube",
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
 	return (
 		<main className="min-h-screen pt-[env(safe-area-inset-top)]">
+			<AuroraBackground />
 			<div className="mx-auto max-w-2xl px-6 py-16 pb-32">
 				<Link
 					href="/"

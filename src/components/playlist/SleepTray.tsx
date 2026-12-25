@@ -90,9 +90,8 @@ export function SleepTray({
 					</p>
 					{playlist.sleepTimer.isActive && (
 						<p className="mt-1 text-xs text-(--phosphor)">
-							Current timer:{" "}
-							{Math.ceil((playlist.sleepTimer.remainingSeconds || 0) / 60)}{" "}
-							minutes remaining
+							Current timer: {playlist.sleepTimer.remainingMinutes ?? 0} minutes
+							remaining
 						</p>
 					)}
 				</div>

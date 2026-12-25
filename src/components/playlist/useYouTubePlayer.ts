@@ -5,6 +5,12 @@ import {
 	syncCaptions,
 	type YTPlayer,
 } from "~/components/playlist/PlayerContext";
+import {
+	clearSavedProgress,
+	flushProgress,
+	getSavedProgress,
+	saveProgress,
+} from "~/lib/videoProgress";
 
 type YTPlayerEvent = {
 	target: YTPlayer;
@@ -41,9 +47,7 @@ export function useYouTubePlayer({
 	player: {
 		setPlayerInstance: (instance: YTPlayer | null) => void;
 		setIsPlaying: (playing: boolean) => void;
-		updateProgress: (time: number, duration: number, videoId?: string) => void;
-		getSavedProgress: (videoId: string) => number | null;
-		clearSavedProgress: (videoId: string) => void;
+		updateProgress: (time: number, duration: number) => void;
 		playerInstance: YTPlayer | null;
 		captions: boolean;
 	};
@@ -86,7 +90,7 @@ export function useYouTubePlayer({
 		// Reuse existing player for video changes (preserves autoplay privileges)
 		const existing = playerInstanceRef.current;
 		if (existing?.loadVideoById) {
-			const savedStart = p.getSavedProgress(currentVideoId);
+			const savedStart = getSavedProgress(currentVideoId);
 			const video = {
 				videoId: currentVideoId,
 				startSeconds: savedStart && savedStart > 0 ? Math.floor(savedStart) : 0,
@@ -98,7 +102,7 @@ export function useYouTubePlayer({
 		}
 
 		const initPlayer = () => {
-			if (!window.YT || !playerRef.current) return;
+			if (!window.YT?.Player || !playerRef.current) return;
 
 			if (playerInstanceRef.current?.destroy) {
 				try {
@@ -106,7 +110,7 @@ export function useYouTubePlayer({
 				} catch {}
 			}
 
-			const savedStart = p.getSavedProgress(currentVideoId);
+			const savedStart = getSavedProgress(currentVideoId);
 
 			playerInstanceRef.current = new window.YT.Player(playerRef.current, {
 				videoId: currentVideoId,
@@ -129,12 +133,7 @@ export function useYouTubePlayer({
 						playerFnsRef.current.setPlayerInstance(event.target);
 						try {
 							const dur = event.target.getDuration?.();
-							if (dur)
-								playerFnsRef.current.updateProgress(
-									0,
-									dur,
-									currentVideoIdRef.current,
-								);
+							if (dur) playerFnsRef.current.updateProgress(0, dur);
 						} catch {}
 
 						if (!autoplay) return;
@@ -150,7 +149,7 @@ export function useYouTubePlayer({
 							if (event?.data === window?.YT?.PlayerState?.ENDED) {
 								const endedId = currentVideoIdRef.current;
 								if (!endedId) return;
-								playerFnsRef.current.clearSavedProgress(endedId);
+								clearSavedProgress(endedId);
 								if (sleepTimerIsActiveRef.current) {
 									autoAdvanceRef.current(endedId);
 								} else {
@@ -161,6 +160,7 @@ export function useYouTubePlayer({
 								syncCaptions(event.target, playerFnsRef.current.captions);
 							} else if (event?.data === window?.YT?.PlayerState?.PAUSED) {
 								playerFnsRef.current.setIsPlaying(false);
+								flushProgress();
 							}
 						} catch {}
 					},
@@ -168,7 +168,7 @@ export function useYouTubePlayer({
 			});
 		};
 
-		if (window.YT) initPlayer();
+		if (window.YT?.Player) initPlayer();
 		else window.onYouTubeIframeAPIReady = initPlayer;
 	}, [currentVideoId]);
 
@@ -199,12 +199,16 @@ export function useYouTubePlayer({
 				const t = player.playerInstance.getCurrentTime();
 				const d = player.playerInstance.getDuration();
 				if (typeof t === "number" && typeof d === "number" && d > 0) {
-					player.updateProgress(t, d, currentVideoId);
+					player.updateProgress(t, d);
+					saveProgress(currentVideoId, t, d);
 				}
 			} catch {}
 		}, 500);
+		document.addEventListener("visibilitychange", flushProgress);
 
 		return () => {
+			document.removeEventListener("visibilitychange", flushProgress);
+			flushProgress();
 			if (progressIntervalRef.current) {
 				clearInterval(progressIntervalRef.current);
 				progressIntervalRef.current = null;

@@ -52,7 +52,7 @@ export function DeckTray({
 				aria-label={label}
 				inert={!open}
 				className={cn(
-					"deck-tray absolute inset-x-0 bottom-[calc(100%-1.25rem)] z-20 mx-auto flex w-[90%] max-w-[600px] max-h-[calc(100dvh-16rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pb-3 transition-all duration-500 ease-out md:max-h-[42dvh]",
+					"deck-tray absolute inset-x-0 bottom-[calc(100%-1.25rem)] z-20 mx-auto flex w-[90%] max-w-[600px] max-h-[calc(100dvh-16rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pb-3 transition-[translate,opacity] duration-500 ease-out md:max-h-[42dvh]",
 					!open && "pointer-events-none translate-y-6 opacity-0",
 					className,
 				)}

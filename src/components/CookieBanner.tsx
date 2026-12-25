@@ -23,7 +23,7 @@ export function CookieBanner() {
 	}
 
 	return (
-		<div className="fixed bottom-20 right-4 z-50 max-w-xs rounded-lg border border-zinc-700 bg-zinc-900/95 p-4 shadow-lg backdrop-blur-sm">
+		<div className="fixed bottom-20 right-4 z-50 max-w-xs rounded-lg border border-zinc-700 bg-zinc-900/95 p-4 shadow-lg">
 			<p className="mb-3 text-sm text-zinc-300">
 				No tracking, no analytics.
 				<br />

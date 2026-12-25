@@ -167,6 +167,13 @@ export function LockScreen({
 							style={{ opacity: Math.max(0, 1 - progress * 1.8) }}
 						>
 							slide to unlock
+							{open && (
+								<span aria-hidden className="lock-shimmer">
+									<span className="grid place-items-center pl-9">
+										slide to unlock
+									</span>
+								</span>
+							)}
 						</span>
 						<button
 							ref={knobRef}

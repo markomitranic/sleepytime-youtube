@@ -62,7 +62,7 @@ export function InstallPrompt() {
 		<div
 			role="alert"
 			aria-label="Install app prompt"
-			className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-sm rounded-lg border border-zinc-700 bg-zinc-900/95 p-4 shadow-lg backdrop-blur-sm"
+			className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-sm rounded-lg border border-zinc-700 bg-zinc-900/95 p-4 shadow-lg"
 		>
 			{platform === "ios" ? (
 				<>

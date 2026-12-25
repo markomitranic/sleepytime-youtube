@@ -3,7 +3,10 @@
 import { Pause, Play, RotateCcw, RotateCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "~/components/playlist/PlayerContext";
-import { useSleepyFadeout } from "~/components/SleepyFadeoutContext";
+import {
+	useSleepyActions,
+	useSleepyFadeout,
+} from "~/components/SleepyFadeoutContext";
 import { cn } from "~/lib/utils";
 
 const SEEK_STEP_SECONDS = 15;
@@ -153,7 +156,8 @@ function useSeekBurst() {
  * @example const tap = useCurtainTaps(seek); <button onClick={tap} />
  */
 function useCurtainTaps(seek: ReturnType<typeof useSeekBurst>) {
-	const { isFadedOut, wake, fadeOut } = useSleepyFadeout();
+	const { isFadedOut } = useSleepyFadeout();
+	const { wake, fadeOut } = useSleepyActions();
 	const lastTapRef = useRef({ side: 0, at: 0 });
 	const hideTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 

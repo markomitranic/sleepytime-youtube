@@ -1,7 +1,5 @@
-"use client";
-
-import { usePlayer } from "~/components/playlist/PlayerContext";
 import { formatDuration } from "~/lib/formatTime";
+import { getSavedProgress } from "~/lib/videoProgress";
 import type { YouTubePlaylistItem } from "~/lib/youtube";
 
 type VideoThumbnailProps = {
@@ -9,7 +7,6 @@ type VideoThumbnailProps = {
 };
 
 export function VideoThumbnail({ item }: VideoThumbnailProps) {
-	const { getSavedProgress } = usePlayer();
 	const savedTime = item.videoId ? getSavedProgress(item.videoId) : null;
 	const watchProgress =
 		savedTime && item.durationSeconds
@@ -24,6 +21,8 @@ export function VideoThumbnail({ item }: VideoThumbnailProps) {
 			<img
 				src={item.thumbnailUrl}
 				alt="thumbnail"
+				loading="lazy"
+				decoding="async"
 				className="h-full w-full rounded object-cover"
 			/>
 			{item.durationSeconds !== undefined && (

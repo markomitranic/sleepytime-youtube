@@ -23,28 +23,10 @@ import {
 	updatePlaylistItemPosition,
 } from "~/lib/youtube";
 
-export const PLAYLIST_PAGE_SIZE = 20;
-
-/**
- * Shared query for builtin playlists to avoid duplicate API calls
- */
-export function useBuiltinPlaylists(enabled: boolean = true) {
-	return useQuery({
-		queryKey: ["builtinPlaylists"],
-		queryFn: async () => {
-			const response = await fetch("/api/builtin-playlists");
-			if (!response.ok) {
-				throw new Error("Failed to fetch built-in playlists");
-			}
-			return response.json() as Promise<YouTubeUserPlaylist[]>;
-		},
-		enabled,
-		staleTime: 1000 * 60 * 60 * 24,
-		gcTime: 1000 * 60 * 60 * 24 * 7,
-		refetchOnMount: false,
-		refetchOnWindowFocus: false,
-	});
-}
+/** The most YouTube returns per call, so long queues load in the fewest trips. */
+export const PLAYLIST_PAGE_SIZE = 50;
+/** Mutations under this key light the global "Saving…" pill. */
+export const EDIT_PLAYLIST_KEY = ["edit-playlist"];
 
 export function usePlaylistSnippet(playlistId: string | undefined) {
 	const auth = useAuth();
@@ -60,7 +42,7 @@ export function usePlaylistSnippet(playlistId: string | undefined) {
 				refreshToken: auth.getTokenSilently,
 			});
 		},
-		enabled: Boolean(playlistId),
+		enabled: Boolean(playlistId) && auth.isReady,
 	});
 }
 
@@ -115,7 +97,7 @@ export function usePlaylistItems(playlistId: string | undefined) {
 		},
 		initialPageParam: undefined,
 		getNextPageParam: (lastPage) => lastPage.nextPageToken,
-		enabled: Boolean(playlistId),
+		enabled: Boolean(playlistId) && auth.isReady,
 	});
 }
 
@@ -124,6 +106,7 @@ export function useDeletePlaylistItem(playlistId: string | undefined) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
+		mutationKey: EDIT_PLAYLIST_KEY,
 		mutationFn: async ({ playlistItemId }: { playlistItemId: string }) => {
 			if (!auth.accessToken) throw new Error("Not authenticated");
 			await deletePlaylistItem({
@@ -204,6 +187,7 @@ export function useReorderPlaylistItem(playlistId: string | undefined) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
+		mutationKey: EDIT_PLAYLIST_KEY,
 		mutationFn: async ({
 			playlistItemId,
 			videoId,
