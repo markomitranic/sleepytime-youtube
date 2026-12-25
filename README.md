@@ -8,13 +8,13 @@ https://sleepytime-youtube.net/
 
 No server-side database. No tracking. All user data stays in the browser.
 
-| Data | Stored where | Sent to | Retention |
-|------|-------------|---------|-----------|
-| Name, email, avatar | Encrypted session cookie (browser) | Nobody | Until sign-out |
-| YouTube access token | Encrypted session cookie | YouTube API only | Until expiry or sign-out |
-| Current playlist & video | localStorage (browser) | Nobody | Until cleared |
-| Video playback progress | localStorage (browser) | Nobody | Auto-deleted after 7 days |
-| Analytics / tracking | *Not collected* | Nobody | N/A |
+| Data                     | Stored where                       | Sent to          | Retention                 |
+| ------------------------ | ---------------------------------- | ---------------- | ------------------------- |
+| Name, email, avatar      | Encrypted session cookie (browser) | Nobody           | Until sign-out            |
+| YouTube access token     | Encrypted session cookie           | YouTube API only | Until expiry or sign-out  |
+| Current playlist & video | localStorage (browser)             | Nobody           | Until cleared             |
+| Video playback progress  | localStorage (browser)             | Nobody           | Auto-deleted after 7 days |
+| Analytics / tracking     | _Not collected_                    | Nobody           | N/A                       |
 
 Full details: [Privacy Policy](https://sleepytime-youtube.net/privacy)
 
@@ -38,6 +38,7 @@ Full details: [Privacy Policy](https://sleepytime-youtube.net/privacy)
 - Environment variables are validated in `src/env.js`. Client-side key is `NEXT_PUBLIC_YOUTUBE_API_KEY`.
 
 Flow on the homepage:
+
 1. User pastes a playlist URL containing `?list=...`.
 2. We extract `playlistId` and fetch items with React Query.
 3. Items are rendered in a responsive list with thumbnails and titles.
@@ -45,20 +46,14 @@ Flow on the homepage:
 ## Local Development
 
 ```bash
-pnpm i
-pnpm dev
+bun install
+bun dev
 ```
 
 Other commands:
 
-- `pnpm build` — production build
-- `pnpm lint` — project linting/type checks
-
-If you see a prompt about ignored build scripts (e.g., `@tailwindcss/oxide`, `sharp`), you can run:
-
-```bash
-pnpm approve-builds
-```
+- `bun run build` — production build
+- `bun lint` — project linting/type checks
 
 ## Environment Variables
 
@@ -86,7 +81,7 @@ The app reads it via `src/env.js`. Because this is a pure client app, the key is
    - API restrictions: “Restrict key” → select “YouTube Data API v3”.
 
 4. Add to the app
-   - Local: put the key in `.env.local` as `NEXT_PUBLIC_YOUTUBE_API_KEY` and restart `pnpm dev`.
+   - Local: put the key in `.env.local` as `NEXT_PUBLIC_YOUTUBE_API_KEY` and restart `bun dev`.
    - Production (Vercel): Project → Settings → Environment Variables → add `NEXT_PUBLIC_YOUTUBE_API_KEY` for Production/Preview.
 
 ### Why a public (browser) key is acceptable here
@@ -114,4 +109,3 @@ The app reads it via `src/env.js`. Because this is a pure client app, the key is
 - `src/lib/youtube.ts` — YouTube URL parsing and fetchers
 - `src/styles/globals.css` — Tailwind v4 and theme variables
 - `src/components/ui/input.tsx` — shadcn Input component
-
