@@ -2,9 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { notify } from "~/lib/deckNotice";
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
+const NOTICE_MS = 20 * 1000;
 const CHECK_EVENTS = ["visibilitychange", "focus", "pageshow", "online"];
 
 /**
@@ -13,7 +14,7 @@ const CHECK_EVENTS = ["visibilitychange", "focus", "pageshow", "online"];
  * Checks /api/version every few minutes and on every return to the app: tab
  * or app switch, focus, back-forward restore, reconnect. iOS home-screen apps
  * resume without firing all of these, so all are watched. A stale bundle gets
- * a persistent, dismissible toast that re-appears on each check.
+ * a notice on the LCD that re-appears on each check.
  * No-op in dev, where the build id is always "dev".
  * @example <DeployRefresh />
  */
@@ -56,10 +57,10 @@ export function DeployRefresh() {
 
 	useEffect(() => {
 		if (!stale || !dataUpdatedAt) return;
-		toast("New version of the app is out", {
-			id: "deploy-refresh",
-			duration: Number.POSITIVE_INFINITY,
-			action: { label: "Reload", onClick: () => window.location.reload() },
+		notify({
+			message: "New version is out",
+			durationMs: NOTICE_MS,
+			action: { label: "Reload", onPress: () => window.location.reload() },
 		});
 	}, [stale, dataUpdatedAt]);
 

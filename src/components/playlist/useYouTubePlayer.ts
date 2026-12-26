@@ -39,14 +39,17 @@ const ENDING_SOON_SECONDS = 20;
 export function useYouTubePlayer({
 	currentVideoId,
 	sleepTimerIsActive,
+	onEndingChange,
 	onVideoEnded,
 	onAutoAdvance,
 	player,
 }: {
 	currentVideoId: string | undefined;
 	sleepTimerIsActive: boolean;
-	onVideoEnded: (videoId: string) => void;
-	onAutoAdvance: (videoId: string) => void;
+	/** Entering or leaving the last 20 seconds, unless the sleep timer is armed */
+	onEndingChange: (isEnding: boolean) => void;
+	onVideoEnded: () => void;
+	onAutoAdvance: () => void;
 	player: {
 		setPlayerInstance: (instance: YTPlayer | null) => void;
 		setIsPlaying: (playing: boolean) => void;
@@ -62,13 +65,15 @@ export function useYouTubePlayer({
 	const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
 	const currentVideoIdRef = useRef<string | undefined>(undefined);
 	const sleepTimerIsActiveRef = useRef(false);
-	const autoAdvanceRef = useRef<(videoId: string) => void>(() => {});
-	const videoEndedRef = useRef<(videoId: string) => void>(() => {});
+	const autoAdvanceRef = useRef(onAutoAdvance);
+	const endingChangeRef = useRef(onEndingChange);
+	const videoEndedRef = useRef(onVideoEnded);
 	const playerFnsRef = useRef(player);
 	const cueNextRef = useRef(false);
 
 	sleepTimerIsActiveRef.current = sleepTimerIsActive;
 	autoAdvanceRef.current = onAutoAdvance;
+	endingChangeRef.current = onEndingChange;
 	videoEndedRef.current = onVideoEnded;
 	playerFnsRef.current = player;
 
@@ -148,9 +153,10 @@ export function useYouTubePlayer({
 								if (!endedId) return;
 								clearSavedProgress(endedId);
 								if (sleepTimerIsActiveRef.current) {
-									autoAdvanceRef.current(endedId);
+									autoAdvanceRef.current();
 								} else {
-									videoEndedRef.current(endedId);
+									playerFnsRef.current.setIsPlaying(false);
+									videoEndedRef.current();
 								}
 							} else if (event?.data === window?.YT?.PlayerState?.PLAYING) {
 								playerFnsRef.current.setIsPlaying(true);
@@ -190,7 +196,7 @@ export function useYouTubePlayer({
 		if (!player.playerInstance || !currentVideoId) return;
 		if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
 
-		let hasPrompted = false;
+		let wasEnding = false;
 		progressIntervalRef.current = setInterval(() => {
 			if (!player.playerInstance) return;
 			try {
@@ -200,10 +206,13 @@ export function useYouTubePlayer({
 					player.updateProgress(t, d);
 					saveProgress(currentVideoId, t, d);
 
-					const isEnding = t > 0 && t < d && d - t <= ENDING_SOON_SECONDS;
-					if (isEnding && !hasPrompted && !sleepTimerIsActiveRef.current) {
-						hasPrompted = true;
-						videoEndedRef.current(currentVideoId);
+					const isEnding =
+						t > 0 &&
+						d - t <= ENDING_SOON_SECONDS &&
+						!sleepTimerIsActiveRef.current;
+					if (isEnding !== wasEnding) {
+						wasEnding = isEnding;
+						endingChangeRef.current(isEnding);
 					}
 				}
 			} catch {}

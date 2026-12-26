@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "~/components/ui/button";
+import { DeckKey } from "~/components/ui/DeckKey";
+import { Plate } from "~/components/ui/Plate";
 
 export function CookieBanner() {
 	const [isVisible, setIsVisible] = useState(false);
@@ -23,15 +24,11 @@ export function CookieBanner() {
 	}
 
 	return (
-		<div className="fixed bottom-20 right-4 z-50 max-w-xs rounded-lg border border-zinc-700 bg-zinc-900/95 p-4 shadow-lg">
-			<p className="mb-3 text-sm text-zinc-300">
-				No tracking, no analytics.
-				<br />
-				Cookie only for your YouTube login.
+		<Plate label="Cookie notice">
+			<p className="flex-1">
+				No tracking, no analytics. Cookie only for your YouTube login.
 			</p>
-			<Button onClick={handleAccept} size="sm" className="w-full">
-				Okay
-			</Button>
-		</div>
+			<DeckKey label="Okay" onClick={handleAccept} />
+		</Plate>
 	);
 }

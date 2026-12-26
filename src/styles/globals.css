@@ -9,6 +9,13 @@
 	}
 }
 
+/* Too short for a tall tray: phones held sideways. */
+@custom-variant short {
+	@media (max-height: 599px) {
+		@slot;
+	}
+}
+
 @theme {
 	--font-sans:
 		var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
@@ -120,18 +127,6 @@
 	--sidebar-accent-foreground: oklch(0.93 0.008 75);
 	--sidebar-border: oklch(1 0.005 60 / 8%);
 	--sidebar-ring: oklch(0.556 0.01 60);
-
-	/* Solid panel backgrounds (warm tint) */
-	--glass-bg: oklch(0.2 0.012 55);
-	--glass-bg-elevated: oklch(0.22 0.012 55);
-
-	/* Subtle borders */
-	--glass-border: oklch(1 0.005 60 / 10%);
-	--glass-border-hover: oklch(1 0.005 60 / 18%);
-
-	/* Shadows */
-	--glass-shadow: 0 4px 16px oklch(0 0 0 / 30%);
-	--glass-glow: none;
 }
 
 /* ---- The Deck: hi-fi player hardware tokens ----
@@ -160,6 +155,7 @@
 	html {
 		/* Kill PWA rubber-band: the window must never chain-scroll */
 		overscroll-behavior: none;
+		-webkit-tap-highlight-color: transparent;
 	}
 	body {
 		@apply bg-background text-foreground;
@@ -368,19 +364,6 @@
 		-webkit-overflow-scrolling: auto;
 	}
 
-	/* Solid panel utilities */
-	.glass-panel {
-		background: var(--glass-bg);
-		border: 1px solid var(--glass-border);
-		box-shadow: var(--glass-shadow);
-	}
-
-	.glass-panel-elevated {
-		background: var(--glass-bg-elevated);
-		border: 1px solid var(--glass-border);
-		box-shadow: var(--glass-shadow);
-	}
-
 	/* Firelight glow beneath hero image */
 	.hero-glow {
 		position: relative;
@@ -399,12 +382,6 @@
 		);
 		pointer-events: none;
 	}
-
-	/* Currently playing playlist item accent */
-	.playlist-item-playing {
-		border-left: 2px solid rgba(74, 222, 128, 0.8);
-		box-shadow: inset 0 0 20px rgba(74, 222, 128, 0.1);
-	}
 }
 
 /* Asleep: ambient motion freezes, so a video playing all night is the only
@@ -419,7 +396,60 @@
 
 /* ---- The Deck: player faceplate hardware ---- */
 @layer components {
-	/* Brushed-graphite chassis holding the LCD, keys and knob */
+	/* One body for the whole player: brushed graphite, edge to edge */
+	.cabinet {
+		background:
+			repeating-linear-gradient(
+				90deg,
+				rgba(255, 255, 255, 0.013) 0 1px,
+				transparent 1px 3px
+			),
+			linear-gradient(180deg, #27221b 0%, #1b1712 60%, #16120e 100%);
+	}
+	@media (min-width: 1367px) {
+		.cabinet {
+			border-radius: 8px;
+			box-shadow:
+				inset 0 1px 0 rgba(255, 255, 255, 0.09),
+				0 24px 60px rgba(0, 0, 0, 0.6);
+		}
+	}
+
+	/* The screen sits in a black gasket sunk into the cabinet */
+	.screen-bezel {
+		border-radius: 4px;
+		box-shadow:
+			0 0 0 4px #0a0806,
+			0 5px 0 0 rgba(255, 255, 255, 0.05);
+	}
+
+	/* Perforated metal over the speaker */
+	.speaker-grille {
+		border-radius: 4px;
+		background:
+			radial-gradient(circle, #050403 0 1.1px, transparent 1.5px) 0 0 / 7px 7px,
+			radial-gradient(circle, #050403 0 1.1px, transparent 1.5px) 3.5px 3.5px /
+			7px 7px,
+			linear-gradient(180deg, #211c16, #17130e);
+		box-shadow:
+			inset 0 2px 10px rgba(0, 0, 0, 0.7),
+			0 1px 0 rgba(255, 255, 255, 0.05);
+	}
+	.badge-plate {
+		padding: 6px 16px 7px;
+		border-radius: 3px;
+		font-family: var(--font-lora), serif;
+		font-size: 15px;
+		font-style: italic;
+		color: #c9b797;
+		background: linear-gradient(180deg, #2f2921, #1b1712);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.14),
+			0 2px 6px rgba(0, 0, 0, 0.6);
+		text-shadow: 0 1px 0 #000;
+	}
+
+	/* Faceplate holding the LCD, keys and knob, set into the cabinet */
 	.deck-chassis {
 		border-radius: 4px;
 		background:
@@ -430,23 +460,93 @@
 			),
 			linear-gradient(180deg, #27221b 0%, #1d1913 48%, #16120e 100%);
 		box-shadow:
-			inset 0 1px 0 rgba(255, 255, 255, 0.07),
+			inset 0 1px 0 rgba(255, 255, 255, 0.08),
 			inset 0 -1px 0 rgba(0, 0, 0, 0.55),
-			0 12px 32px rgba(0, 0, 0, 0.5),
-			0 2px 6px rgba(0, 0, 0, 0.4);
+			0 0 0 1px rgba(0, 0, 0, 0.55),
+			0 2px 0 0 rgba(255, 255, 255, 0.03);
 	}
 
-	/* Dark-metal VCR foot: the chassis rests on two of these */
-	.deck-foot {
-		width: 21%;
-		height: 100%;
-		border-radius: 0 0 4px 4px;
-		background: linear-gradient(180deg, #1e1a15 0%, #12100c 40%, #070605 100%);
+	/* A tape in its slot: queue rows and playlists */
+	.tape {
+		border-radius: 3px;
+		background: linear-gradient(180deg, #1f1a14, #181410);
 		box-shadow:
 			inset 0 1px 0 rgba(255, 255, 255, 0.05),
-			inset 1px 0 0 rgba(255, 255, 255, 0.02),
-			inset -1px 0 0 rgba(0, 0, 0, 0.6),
-			0 2px 5px rgba(0, 0, 0, 0.55);
+			0 0 0 1px #0e0b08,
+			0 2px 4px rgba(0, 0, 0, 0.4);
+	}
+	@media (hover: hover) {
+		.tape:hover {
+			background: linear-gradient(180deg, #282219, #1f1a14);
+		}
+	}
+	.tape-grip {
+		width: 14px;
+		height: 32px;
+		border-radius: 2px;
+		background: repeating-linear-gradient(
+			180deg,
+			rgba(255, 255, 255, 0.16) 0 1px,
+			rgba(0, 0, 0, 0.6) 1px 2px,
+			transparent 2px 5px
+		);
+	}
+	.tape-rack {
+		border-left: 1px solid rgba(255, 255, 255, 0.08);
+		background:
+			repeating-linear-gradient(
+				90deg,
+				rgba(255, 255, 255, 0.013) 0 1px,
+				transparent 1px 3px
+			),
+			linear-gradient(90deg, #27221b, #17130e);
+		box-shadow: -12px 0 32px rgba(0, 0, 0, 0.55);
+	}
+
+	/* A cassette dropping into the deck. The clip follows the drop, so the
+	   chassis edge swallows it even where the deck is see-through. */
+	.cassette {
+		border-radius: 6px;
+		background: linear-gradient(180deg, #3a332a, #241e17);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.16),
+			0 6px 16px rgba(0, 0, 0, 0.6);
+	}
+	.cassette-reel {
+		width: 24px;
+		height: 24px;
+		border-radius: 9999px;
+		background: repeating-conic-gradient(#cdbf9f 0 20deg, #1a1510 20deg 60deg);
+		box-shadow:
+			inset 0 0 0 4px #cdbf9f,
+			0 0 0 2px #0d0b08;
+	}
+	.cassette-insert {
+		animation: cassette-insert 900ms both;
+	}
+	@keyframes cassette-insert {
+		0% {
+			transform: translateY(-40px);
+			opacity: 0;
+			animation-timing-function: ease-out;
+		}
+		30%,
+		45% {
+			transform: translateY(0);
+			opacity: 1;
+			clip-path: inset(0 -20px 0 -20px);
+			animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+		}
+		100% {
+			transform: translateY(100%);
+			opacity: 1;
+			clip-path: inset(0 -20px 100% -20px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.cassette-insert {
+			animation-duration: 1ms;
+		}
 	}
 
 	/* ---- Homepage: mounted on the deck chassis ---- */
@@ -600,7 +700,7 @@
 	   into the panel. Cross-section is a slanted trapezoid, never a half-moon. */
 	.deck-key {
 		border-radius: 3px;
-		color: #b3a288;
+		color: #b9a789;
 		background: linear-gradient(
 			180deg,
 			#383127 0%,
@@ -627,19 +727,36 @@
 			0 2px 4px rgba(0, 0, 0, 0.5);
 	}
 
-	/* Words printed on the glass: ghost when off, lit (amber lamp) when live */
+	/* Round version of the key cap, for the buttons over the video */
+	.deck-cap {
+		border-radius: 9999px;
+		color: #e4d3bc;
+		background: linear-gradient(180deg, #3d352a 0%, #272119 45%, #15110d 100%);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.22),
+			inset 0 -2px 3px rgba(0, 0, 0, 0.5),
+			0 0 0 3px rgba(10, 8, 6, 0.85),
+			0 6px 16px rgba(0, 0, 0, 0.5);
+		transition: transform 100ms;
+	}
+	.deck-cap:active {
+		transform: translateY(1px) scale(0.97);
+	}
+
+	/* Words printed on the glass: unlit when off, lit (amber lamp) when live */
 	.deck-ind {
-		font-size: 10px;
-		letter-spacing: 0.2em;
+		font-size: 11px;
+		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		color: rgba(228, 211, 188, 0.14);
+		white-space: nowrap;
+		color: rgba(228, 211, 188, 0.45);
 		transition: color 0.25s;
 	}
-	.deck-ind:hover {
-		color: rgba(228, 211, 188, 0.3);
+	button.deck-ind:hover {
+		color: rgba(228, 211, 188, 0.7);
 	}
 	.deck-ind-lit,
-	.deck-ind-lit:hover {
+	button.deck-ind-lit:hover {
 		color: var(--lamp);
 		text-shadow: 0 0 6px rgba(217, 154, 85, 0.7);
 	}

@@ -1,43 +1,34 @@
-import { formatDuration } from "~/lib/formatTime";
 import { getSavedProgress } from "~/lib/videoProgress";
 import type { YouTubePlaylistItem } from "~/lib/youtube";
 
-type VideoThumbnailProps = {
-	item: YouTubePlaylistItem;
-};
-
-export function VideoThumbnail({ item }: VideoThumbnailProps) {
+/** A video's thumbnail, with an amber strip for how far it was watched. */
+export function VideoThumbnail({ item }: { item: YouTubePlaylistItem }) {
 	const savedTime = item.videoId ? getSavedProgress(item.videoId) : null;
-	const watchProgress =
+	const watched =
 		savedTime && item.durationSeconds
 			? Math.min(savedTime / item.durationSeconds, 1)
 			: 0;
 
-	if (!item.thumbnailUrl) return null;
-
 	return (
-		<div className="relative h-16 w-28 rounded flex-shrink-0">
-			{/* biome-ignore lint/performance/noImgElement: external URL */}
-			<img
-				src={item.thumbnailUrl}
-				alt="thumbnail"
-				loading="lazy"
-				decoding="async"
-				className="h-full w-full rounded object-cover"
-			/>
-			{item.durationSeconds !== undefined && (
-				<div className="absolute bottom-1 right-1 bg-black/80 text-white text-xs px-1.5 py-0.5 rounded font-medium">
-					{formatDuration(item.durationSeconds)}
-				</div>
+		<span className="relative block h-15 w-26 shrink-0 overflow-hidden rounded-[2px] bg-black">
+			{item.thumbnailUrl && (
+				// biome-ignore lint/performance/noImgElement: external URL
+				<img
+					src={item.thumbnailUrl}
+					alt=""
+					loading="lazy"
+					decoding="async"
+					className="size-full object-cover brightness-80"
+				/>
 			)}
-			{watchProgress > 0 && (
-				<div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/30 rounded-b">
-					<div
-						className="h-full bg-red-600 rounded-bl"
-						style={{ width: `${watchProgress * 100}%` }}
+			{watched > 0 && (
+				<span className="absolute inset-x-0 bottom-0 h-[3px] bg-black/60">
+					<span
+						className="block h-full bg-(--lamp)"
+						style={{ width: `${watched * 100}%` }}
 					/>
-				</div>
+				</span>
 			)}
-		</div>
+		</span>
 	);
 }

@@ -18,13 +18,11 @@ export function DeckTray({
 	open,
 	onOpenChange,
 	label,
-	className,
 	children,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	label: string;
-	className?: string;
 	children: React.ReactNode;
 }) {
 	const touchScrollGuard = useTouchScrollGuard();
@@ -52,12 +50,11 @@ export function DeckTray({
 				aria-label={label}
 				inert={!open}
 				className={cn(
-					"deck-tray absolute inset-x-0 bottom-[calc(100%-1.25rem)] z-20 mx-auto flex w-[90%] max-w-[600px] max-h-[calc(100dvh-16rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pb-3 transition-[translate,opacity] duration-500 ease-out md:max-h-[42dvh]",
+					"deck-tray absolute inset-x-0 bottom-[calc(100%-1.25rem)] z-20 mx-auto flex w-[90%] max-w-[600px] max-h-[calc(100dvh-17rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pb-3 transition-[translate,opacity] duration-500 ease-out md:max-h-[max(42dvh,22rem)] short:max-h-[calc(100dvh-9.5rem)]",
 					!open && "pointer-events-none translate-y-6 opacity-0",
-					className,
 				)}
 			>
-				<p className="px-5 pt-2.5 pb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#8a7961]">
+				<p className="px-5 pt-2.5 pb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#a08f75]">
 					{label}
 				</p>
 

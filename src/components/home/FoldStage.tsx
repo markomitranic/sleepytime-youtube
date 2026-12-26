@@ -115,15 +115,21 @@ export function FoldStage() {
 		const vw = window.innerWidth;
 		const vh = window.innerHeight;
 
-		// Punch a hole in the machine's backdrop where the glass sits (an
+		// Punch a hole in the machine's backdrop and cabinet where the glass sits (an
 		// SVG evenodd mask — a child's transparency can't pierce a parent's
 		// paint). The hole rides up with the rising layer, so the page below
 		// stays visible through the bezel for the whole fold.
 		const holePath = `M0 0H${vw}V${vh}H0Z M${rect.left} ${rect.top}h${rect.width}v${rect.height}h${-rect.width}Z`;
 		const maskSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}" height="${vh}"><path fill-rule="evenodd" fill="#fff" d="${holePath}"/></svg>`;
 		const mask = `url('data:image/svg+xml;utf8,${encodeURIComponent(maskSvg)}')`;
-		backdrop.style.maskImage = mask;
-		backdrop.style.maskSize = `${vw}px ${vh}px`;
+		const cabinet = layer.querySelector<HTMLElement>("[data-player-cabinet]");
+		const masked = [backdrop, cabinet].filter((el) => el !== null);
+		for (const el of masked) {
+			const { left, top } = el.getBoundingClientRect();
+			el.style.maskImage = mask;
+			el.style.maskSize = `${vw}px ${vh}px`;
+			el.style.maskPosition = `${-left}px ${-top}px`;
+		}
 
 		// Fit-width landing: the page's left/right borders converge exactly
 		// onto the glass edges; the overflow below the glass is swallowed by
@@ -187,8 +193,7 @@ export function FoldStage() {
 			rise.cancel();
 			shrink.cancel();
 			// Landing seals the hole: the glass is opaque-live from here on
-			backdrop.style.maskImage = "";
-			backdrop.style.maskSize = "";
+			for (const el of masked) el.style.mask = "";
 		};
 	}, [stage]);
 
@@ -209,12 +214,18 @@ export function FoldStage() {
 				// its own opaque scene (bg + aurora) so it truly covers the page.
 				<main
 					ref={layerRef}
-					className="fixed inset-0 z-30 flex lg:items-center justify-center pt-[env(safe-area-inset-top)] overflow-hidden"
+					className="fixed inset-0 z-30 flex lg:items-center justify-center overflow-hidden"
 				>
 					{/* The machine's own scene: opaque aurora backdrop that covers the
 					    page as the layer rises — masked with a hole at the glass */}
-					<AuroraBackground ref={backdropRef} className="absolute" />
-					<div className="h-full max-h-[1024px] w-full max-w-[1366px]">
+					<AuroraBackground
+						ref={backdropRef}
+						className={cn(
+							"absolute",
+							stage === "player" && "max-[1366px]:hidden",
+						)}
+					/>
+					<div className="h-full w-full max-w-[1366px] landscape:max-h-[1024px]">
 						{/* The embed stays dark until the fold seats — the screen goes
 						    live only after the whole keyframe sequence is done */}
 						<Player screenLive={stage === "player"} />

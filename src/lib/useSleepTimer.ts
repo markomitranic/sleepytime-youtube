@@ -4,14 +4,16 @@ export type SleepTimer = {
 	isActive: boolean;
 	durationMinutes: number;
 	startTime?: number;
+	minutesLeft?: number;
+	untilVideoEnd?: boolean;
 	expired?: boolean;
 };
 
 export type SleepTimerActions = {
 	setSleepTimer: (durationMinutes: number) => void;
+	sleepAtVideoEnd: () => void;
 	deactivateSleepTimer: () => void;
 	dismissSleepExpiry: () => void;
-	prolongSleepTimer: (additionalMinutes: number) => void;
 	triggerSleep: () => void;
 };
 
@@ -32,7 +34,17 @@ export function useSleepTimer(): {
 			isActive: true,
 			durationMinutes,
 			startTime: Date.now(),
+			minutesLeft: durationMinutes,
 		});
+	}, []);
+
+	const sleepAtVideoEnd = useCallback(() => {
+		setIsPaused(false);
+		setSleepTimerState((prev) => ({
+			isActive: true,
+			durationMinutes: prev.durationMinutes,
+			untilVideoEnd: true,
+		}));
 	}, []);
 
 	const deactivateSleepTimer = useCallback(() => {
@@ -44,26 +56,18 @@ export function useSleepTimer(): {
 	}, []);
 
 	const dismissSleepExpiry = useCallback(() => {
-		setSleepTimerState((prev) => ({
-			...prev,
-			expired: false,
-			isActive: false,
-		}));
-	}, []);
-
-	const prolongSleepTimer = useCallback((additionalMinutes: number) => {
-		setIsPaused(false);
-		setSleepTimerState({
-			isActive: true,
-			durationMinutes: additionalMinutes,
-			startTime: Date.now(),
-			expired: false,
-		});
+		setSleepTimerState((prev) =>
+			prev.expired ? { ...prev, expired: false } : prev,
+		);
 	}, []);
 
 	const triggerSleep = useCallback(() => {
 		setIsPaused(true);
-		setSleepTimerState((prev) => ({ ...prev, isActive: false, expired: true }));
+		setSleepTimerState((prev) => ({
+			...prev,
+			isActive: false,
+			expired: true,
+		}));
 	}, []);
 
 	const resetSleepTimer = useCallback(() => {
@@ -77,7 +81,12 @@ export function useSleepTimer(): {
 
 		const endsAt = startTime + durationMinutes * 60_000;
 		const interval = setInterval(() => {
-			if (Date.now() >= endsAt) triggerSleep();
+			const msLeft = endsAt - Date.now();
+			if (msLeft <= 0) return triggerSleep();
+			const minutesLeft = Math.ceil(msLeft / 60_000);
+			setSleepTimerState((prev) =>
+				prev.minutesLeft === minutesLeft ? prev : { ...prev, minutesLeft },
+			);
 		}, 1000);
 
 		return () => clearInterval(interval);
@@ -86,16 +95,16 @@ export function useSleepTimer(): {
 	const sleepTimerActions = useMemo(
 		() => ({
 			setSleepTimer,
+			sleepAtVideoEnd,
 			deactivateSleepTimer,
 			dismissSleepExpiry,
-			prolongSleepTimer,
 			triggerSleep,
 		}),
 		[
 			setSleepTimer,
+			sleepAtVideoEnd,
 			deactivateSleepTimer,
 			dismissSleepExpiry,
-			prolongSleepTimer,
 			triggerSleep,
 		],
 	);

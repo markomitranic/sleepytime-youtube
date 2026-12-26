@@ -1,11 +1,10 @@
 "use client";
 
-import { Globe, Library, Link as LinkIcon, Lock, Play } from "lucide-react";
+import { Library } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "~/components/auth/AuthContext";
 import { DeckTray } from "~/components/playlist/DeckTray";
 import { usePlaylist } from "~/components/playlist/PlaylistContext";
-import { Badge } from "~/components/ui/badge";
 import { BUILTIN_PLAYLISTS } from "~/lib/builtinPlaylists";
 import { useUserPlaylists } from "~/lib/queries";
 import { cn } from "~/lib/utils";
@@ -16,26 +15,26 @@ const SORTED_BUILTINS = [...BUILTIN_PLAYLISTS].sort((a, b) =>
 
 /**
  * The cassette bay: the playlist library inside a DeckTray door.
- * Picking a playlist loads it in place and shuts the door; so do Escape,
- * the scrim, and the eject key.
- * @example <PlaylistTray open={open} onOpenChange={setOpen} />
+ * Picking a playlist shuts the door; so do Escape, the scrim and the
+ * Playlists key.
+ * @example <PlaylistTray open={open} onOpenChange={setOpen} onSelect={loadTape} />
  */
 export function PlaylistTray({
 	open,
 	onOpenChange,
-	className,
+	onSelect,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	className?: string;
+	onSelect: (playlistId: string, title: string) => void;
 }) {
 	const auth = useAuth();
 	const playlist = usePlaylist();
 	const { data: userPlaylists } = useUserPlaylists();
 
-	const handleSelect = async (playlistId: string) => {
+	const handleSelect = (playlistId: string, title: string) => {
 		onOpenChange(false);
-		await playlist.loadByPlaylistId(playlistId);
+		onSelect(playlistId, title);
 	};
 
 	const sortedUserPlaylists = [...(userPlaylists ?? [])].sort((a, b) =>
@@ -43,28 +42,24 @@ export function PlaylistTray({
 	);
 
 	return (
-		<DeckTray
-			open={open}
-			onOpenChange={onOpenChange}
-			label="Playlists"
-			className={className}
-		>
+		<DeckTray open={open} onOpenChange={onOpenChange} label="Playlists">
 			{/* User playlists */}
 			{auth.isAuthenticated && sortedUserPlaylists.length > 0 && (
 				<section className="mb-2">
-					<h2 className="mb-2 px-3 font-(family-name:--font-dot) text-[10px] uppercase tracking-[0.2em] text-[rgba(228,211,188,0.4)] md:text-[11px]">
+					<h2 className="mb-2 px-3 font-(family-name:--font-dot) text-[11px] uppercase tracking-[0.2em] text-[#a08f75]">
 						Your Playlists
 					</h2>
-					<div className="space-y-1">
+					<div className="space-y-1.5">
 						{sortedUserPlaylists.map((p) => (
 							<TrayRow
 								key={p.id}
 								title={p.title}
 								thumbnailUrl={p.thumbnailUrl}
-								subtitle={`${p.itemCount ?? 0} videos`}
-								badge={<PrivacyBadge status={p.privacyStatus} />}
+								subtitle={[`${p.itemCount ?? 0} videos`, p.privacyStatus]
+									.filter(Boolean)
+									.join(" · ")}
 								isPlaying={playlist.playlistId === p.id}
-								onClick={() => handleSelect(p.id)}
+								onClick={() => handleSelect(p.id, p.title)}
 							/>
 						))}
 					</div>
@@ -74,21 +69,21 @@ export function PlaylistTray({
 			{/* Separator */}
 			<div className="flex items-center gap-4 py-3">
 				<div className="h-px flex-1 bg-white/[0.06]" />
-				<span className="font-(family-name:--font-dot) text-[10px] uppercase tracking-[0.2em] text-[rgba(228,211,188,0.4)] md:text-[11px]">
+				<span className="font-(family-name:--font-dot) text-[11px] uppercase tracking-[0.2em] text-[#a08f75]">
 					Recommended
 				</span>
 				<div className="h-px flex-1 bg-white/[0.06]" />
 			</div>
 
 			{/* Built-in playlists */}
-			<div className="space-y-1">
+			<div className="space-y-1.5">
 				{SORTED_BUILTINS.map((p) => (
 					<TrayRow
 						key={p.id}
 						title={p.title}
 						thumbnailUrl={p.thumbnail}
 						isPlaying={playlist.playlistId === p.id}
-						onClick={() => handleSelect(p.id)}
+						onClick={() => handleSelect(p.id, p.title)}
 					/>
 				))}
 			</div>
@@ -96,19 +91,17 @@ export function PlaylistTray({
 	);
 }
 
-/** One cassette in the bay: thumbnail label, title, count, playing lamp. */
+/** One cassette in the bay: cover, title, count. The one in the deck glows. */
 function TrayRow({
 	title,
 	thumbnailUrl,
 	subtitle,
-	badge,
 	isPlaying,
 	onClick,
 }: {
 	title: string;
 	thumbnailUrl?: string | null;
 	subtitle?: string;
-	badge?: React.ReactNode;
 	isPlaying: boolean;
 	onClick: () => void;
 }) {
@@ -116,74 +109,42 @@ function TrayRow({
 		<button
 			type="button"
 			onClick={onClick}
+			aria-current={isPlaying || undefined}
 			className={cn(
-				"flex w-full items-center gap-3 rounded-[3px] px-3 py-2 text-left transition-colors",
-				isPlaying ? "bg-white/[0.06]" : "hover:bg-white/[0.04]",
+				"tape flex w-full items-center gap-3 p-1.5 text-left",
+				isPlaying && "deck-slot-live",
 			)}
 		>
-			<div className="h-11 w-11 shrink-0 overflow-hidden rounded-[2px] border border-black/60 bg-black/40">
+			<div className="size-12 shrink-0 overflow-hidden rounded-[2px] bg-black/40">
 				{thumbnailUrl ? (
 					<Image
 						src={thumbnailUrl}
-						alt={title}
-						className="h-full w-full object-cover"
+						alt=""
+						className="size-full object-cover brightness-80"
 						width={96}
 						height={96}
 					/>
 				) : (
-					<div className="flex h-full w-full items-center justify-center">
-						<Library className="h-5 w-5 text-muted-foreground" />
+					<div className="flex size-full items-center justify-center">
+						<Library className="size-5 text-[#8a7961]" />
 					</div>
 				)}
 			</div>
-			<div className="min-w-0 flex-1">
-				<p className="truncate text-sm font-medium text-[#d8cbb4] md:text-base">
+			<div className="min-w-0 flex-1 pr-2">
+				<p
+					className={cn(
+						"truncate font-medium text-sm md:text-base",
+						isPlaying ? "text-(--phosphor)" : "text-[#d8cbb4]",
+					)}
+				>
 					{title}
 				</p>
-				<div className="mt-0.5 flex items-center gap-2">
-					{subtitle && (
-						<span className="text-xs text-[#8a7961] md:text-sm">
-							{subtitle}
-						</span>
-					)}
-					{badge}
-					{isPlaying && (
-						<Badge
-							variant="outline"
-							className="h-5 gap-1 border-(--phosphor) bg-transparent px-2 py-0.5 text-xs text-(--phosphor)"
-						>
-							<Play className="h-3 w-3" />
-							Playing
-						</Badge>
-					)}
-				</div>
+				{subtitle && (
+					<p className="mt-0.5 truncate font-(family-name:--font-dot) text-[#a08f75] text-[11px] uppercase tracking-[0.08em]">
+						{subtitle}
+					</p>
+				)}
 			</div>
 		</button>
 	);
-}
-
-/** Privacy chip on user-owned playlists. */
-function PrivacyBadge({ status }: { status?: string }) {
-	if (status === "private")
-		return (
-			<Badge variant="secondary" className="h-5 gap-1 px-2 py-0.5 text-xs">
-				<Lock className="h-3 w-3" />
-				Private
-			</Badge>
-		);
-	if (status === "public")
-		return (
-			<Badge variant="secondary" className="h-5 gap-1 px-2 py-0.5 text-xs">
-				<Globe className="h-3 w-3" />
-				Public
-			</Badge>
-		);
-	if (status === "unlisted")
-		return (
-			<Badge variant="secondary" className="h-5 gap-1 px-2 py-0.5 text-xs">
-				<LinkIcon className="h-3 w-3" />
-				Unlisted
-			</Badge>
-		);
-	return null;
 }

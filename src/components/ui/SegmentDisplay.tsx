@@ -120,7 +120,40 @@ function Colon({ height }: { height: number }) {
 }
 
 /**
- * True seven-segment clock readout with ghost 88:88 behind the live digits.
+ * Seven-segment characters with ghost 88:88 behind the live digits. Knows
+ * digits, the colon and the minus.
+ * @example <SevenSegment text="23:41" height={64} />
+ */
+export function SevenSegment({
+	text,
+	height,
+	className,
+}: {
+	text: string;
+	height: number;
+	className?: string;
+}) {
+	return (
+		<span
+			role="img"
+			aria-label={text}
+			className={cn("flex gap-0.5", className)}
+		>
+			{[...text].map((ch, i) =>
+				ch === ":" ? (
+					// biome-ignore lint/suspicious/noArrayIndexKey: static positional glyphs
+					<Colon key={i} height={height} />
+				) : (
+					// biome-ignore lint/suspicious/noArrayIndexKey: static positional glyphs
+					<Digit key={i} ch={ch} height={height} />
+				),
+			)}
+		</span>
+	);
+}
+
+/**
+ * Seven-segment playback time.
  *
  * Renders `seconds` as m:ss (or h:mm:ss past the hour), prefixed with a minus
  * segment when `negative` — the classic "remaining time" readout.
@@ -138,19 +171,12 @@ export function SevenSegmentTime({
 	height?: number;
 	className?: string;
 }) {
-	const str = (negative ? "-" : "") + formatClock(seconds);
 	return (
-		<span role="img" aria-label={str} className={cn("flex gap-0.5", className)}>
-			{[...str].map((ch, i) =>
-				ch === ":" ? (
-					// biome-ignore lint/suspicious/noArrayIndexKey: static positional glyphs
-					<Colon key={i} height={height} />
-				) : (
-					// biome-ignore lint/suspicious/noArrayIndexKey: static positional glyphs
-					<Digit key={i} ch={ch} height={height} />
-				),
-			)}
-		</span>
+		<SevenSegment
+			text={(negative ? "-" : "") + formatClock(seconds)}
+			height={height}
+			className={className}
+		/>
 	);
 }
 

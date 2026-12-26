@@ -1,8 +1,9 @@
 "use client";
 
-import { Download, Share } from "lucide-react";
+import { Share } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "~/components/ui/button";
+import { DeckKey } from "~/components/ui/DeckKey";
+import { Plate } from "~/components/ui/Plate";
 
 type Platform = "ios" | "android";
 
@@ -58,55 +59,23 @@ export function InstallPrompt() {
 
 	if (!isVisible) return null;
 
+	if (platform === "ios") {
+		return (
+			<Plate label="Install app">
+				<p className="flex-1">
+					Tap <Share className="inline-block size-4 align-text-bottom" /> then
+					&ldquo;Add to Home Screen&rdquo; for the full experience.
+				</p>
+				<DeckKey label="Got it" onClick={handleDismiss} />
+			</Plate>
+		);
+	}
+
 	return (
-		<div
-			role="alert"
-			aria-label="Install app prompt"
-			className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-sm rounded-lg border border-zinc-700 bg-zinc-900/95 p-4 shadow-lg"
-		>
-			{platform === "ios" ? (
-				<>
-					<p className="mb-1 text-sm font-medium text-zinc-200">
-						Install SleepyTime
-					</p>
-					<p className="mb-3 text-sm text-zinc-400">
-						Tap{" "}
-						<Share className="inline-block h-4 w-4 align-text-bottom text-zinc-300" />{" "}
-						then &ldquo;Add to Home Screen&rdquo; for the full experience.
-					</p>
-					<Button
-						onClick={handleDismiss}
-						size="sm"
-						variant="ghost"
-						className="w-full"
-					>
-						Got it
-					</Button>
-				</>
-			) : (
-				<>
-					<p className="mb-1 text-sm font-medium text-zinc-200">
-						Install SleepyTime
-					</p>
-					<p className="mb-3 text-sm text-zinc-400">
-						Add to your home screen for the full experience.
-					</p>
-					<div className="flex gap-2">
-						<Button onClick={handleInstall} size="sm" className="flex-1">
-							<Download className="mr-1.5 h-4 w-4" />
-							Install
-						</Button>
-						<Button
-							onClick={handleDismiss}
-							size="sm"
-							variant="ghost"
-							className="flex-1"
-						>
-							Not now
-						</Button>
-					</div>
-				</>
-			)}
-		</div>
+		<Plate label="Install app">
+			<p className="flex-1">Install it for the full experience.</p>
+			<DeckKey label="Not now" onClick={handleDismiss} />
+			<DeckKey label="Install" active onClick={handleInstall} />
+		</Plate>
 	);
 }

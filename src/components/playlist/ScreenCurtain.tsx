@@ -22,14 +22,17 @@ const DOUBLE_TAP_MS = 300;
  * and leaves the bottom strip to the embed's own control bar. Phones skip it
  * entirely: their embed already reveals controls on the first tap instead of
  * toggling playback.
- * @example <ScreenCurtain isPlaying={player.isPlaying} onPlayPause={toggle} />
+ * `isClear` puts the buttons away while a tray is out in front of them.
+ * @example <ScreenCurtain isPlaying={player.isPlaying} onPlayPause={toggle} isClear={false} />
  */
 export function ScreenCurtain({
 	isPlaying,
 	onPlayPause,
+	isClear,
 }: {
 	isPlaying: boolean;
 	onPlayPause: () => void;
+	isClear: boolean;
 }) {
 	const { isFadedOut } = useSleepyFadeout();
 	const seek = useSeekBurst();
@@ -50,7 +53,7 @@ export function ScreenCurtain({
 				)}
 			/>
 
-			{!isFadedOut && (
+			{!isFadedOut && !isClear && (
 				<div className="pointer-events-none absolute top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 items-center gap-8">
 					<SeekButton
 						direction={-1}
@@ -61,7 +64,7 @@ export function ScreenCurtain({
 						type="button"
 						aria-label={isPlaying ? "Pause" : "Play"}
 						onClick={onPlayPause}
-						className="pointer-events-auto grid size-24 cursor-pointer touch-manipulation place-items-center rounded-full bg-black text-white transition-transform duration-100 active:scale-95"
+						className="pointer-events-auto grid size-24 cursor-pointer touch-manipulation place-items-center deck-cap"
 					>
 						<Icon className="size-11" fill="currentColor" strokeWidth={0} />
 					</button>
@@ -99,7 +102,7 @@ function SeekButton({
 						: `Forward ${SEEK_STEP_SECONDS} seconds`
 				}
 				onClick={() => onPress(direction * SEEK_STEP_SECONDS)}
-				className="pointer-events-auto relative grid size-16 cursor-pointer touch-manipulation place-items-center rounded-full bg-black text-white transition-transform duration-100 active:scale-90"
+				className="pointer-events-auto relative grid size-16 cursor-pointer touch-manipulation place-items-center deck-cap"
 			>
 				<Icon className="size-10" strokeWidth={1.75} />
 				<span className="absolute pt-0.5 font-semibold text-[11px] tabular-nums">
@@ -110,7 +113,7 @@ function SeekButton({
 			{amassed > 0 && (
 				<span
 					key={amassed}
-					className={`absolute top-1/2 -translate-y-1/2 animate-in rounded-full bg-black px-3 py-1.5 font-semibold text-sm text-white tabular-nums duration-150 zoom-in-75 fade-in ${isBack ? "right-full mr-3" : "left-full ml-3"}`}
+					className={`absolute top-1/2 -translate-y-1/2 animate-in rounded-[3px] bg-black/85 px-3 py-1.5 font-(family-name:--font-dot) text-base text-(--phosphor) duration-150 zoom-in-75 fade-in ${isBack ? "right-full mr-3" : "left-full ml-3"}`}
 				>
 					{isBack ? "−" : "+"}
 					{amassed}s

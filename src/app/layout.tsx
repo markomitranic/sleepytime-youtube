@@ -2,13 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Lora } from "next/font/google";
 import localFont from "next/font/local";
 import "~/styles/globals.css";
-import { Toaster } from "sonner";
 import { CookieBanner } from "~/components/CookieBanner";
 import { DeployRefresh } from "~/components/DeployRefresh";
-import { GlobalLoadingIndicator } from "~/components/GlobalLoadingIndicator";
 import { InstallPrompt } from "~/components/InstallPrompt";
 import { PlayerProvider } from "~/components/playlist/PlayerContext";
 import { SleepyFadeoutProvider } from "~/components/SleepyFadeoutContext";
+import { PlateStack } from "~/components/ui/Plate";
 import { AppProviders } from "./providers";
 
 export const viewport: Viewport = {
@@ -18,7 +17,7 @@ export const viewport: Viewport = {
 	userScalable: false,
 	viewportFit: "cover",
 	minimumScale: 1,
-	themeColor: "#252525",
+	themeColor: "#27221b",
 };
 
 export const metadata: Metadata = {
@@ -94,16 +93,11 @@ export default function RootLayout({
 				<AppProviders>
 					<PlayerProvider>
 						<SleepyFadeoutProvider>
-							<GlobalLoadingIndicator />
 							{children}
-							<Toaster
-								theme="dark"
-								richColors
-								position="bottom-center"
-								closeButton
-							/>
-							<CookieBanner />
-							<InstallPrompt />
+							<PlateStack>
+								<CookieBanner />
+								<InstallPrompt />
+							</PlateStack>
 							<DeployRefresh />
 						</SleepyFadeoutProvider>
 					</PlayerProvider>

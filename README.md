@@ -22,7 +22,7 @@ Full details: [Privacy Policy](https://sleepytime-youtube.net/privacy)
 
 - Next.js (App Router, TypeScript) — `src/app`
 - Tailwind CSS v4 — `src/styles/globals.css` (no config file)
-- shadcn/ui components — `src/components/ui`
+- Hardware parts (key caps, knob, displays) — `src/components/ui`
 - TanStack React Query — client data fetching
 - React Hook Form — forms (for future enhancements)
 
@@ -107,4 +107,3 @@ The app reads it via `src/env.js`. Because this is a pure client app, the key is
 - `src/app/providers.tsx` — `QueryClientProvider`
 - `src/lib/youtube.ts` — YouTube URL parsing and fetchers
 - `src/styles/globals.css` — Tailwind v4 and theme variables
-- `src/components/ui/input.tsx` — shadcn Input component

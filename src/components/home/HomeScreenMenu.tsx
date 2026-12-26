@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HomeContent } from "~/components/home/HomeContent";
-import { usePlaylist } from "~/components/playlist/PlaylistContext";
 
 /** The homepage lays out against this virtual width, then zooms to fit the glass. */
 const VIRTUAL_WIDTH = 640;
@@ -15,10 +14,13 @@ const VIRTUAL_WIDTH = 640;
  * Content is laid out at a 640px virtual viewport and scaled down with CSS
  * `zoom` (real reflow, crisp text) to fit whatever size the screen is.
  * Carries its own aurora so the TV shows the full homepage scene.
- * @example {!currentVideoId && <HomeScreenMenu />}
+ * @example {!currentVideoId && <HomeScreenMenu onSelectPlaylist={load} />}
  */
-export function HomeScreenMenu() {
-	const playlist = usePlaylist();
+export function HomeScreenMenu({
+	onSelectPlaylist,
+}: {
+	onSelectPlaylist: (playlistId: string, title: string) => void;
+}) {
 	const hostRef = useRef<HTMLDivElement>(null);
 	const [zoom, setZoom] = useState(1);
 
@@ -40,10 +42,7 @@ export function HomeScreenMenu() {
 				className="absolute inset-0 overflow-y-auto overscroll-contain"
 				style={{ zoom }}
 			>
-				<HomeContent
-					variant="screen"
-					onSelectPlaylist={(id) => void playlist.loadByPlaylistId(id)}
-				/>
+				<HomeContent variant="screen" onSelectPlaylist={onSelectPlaylist} />
 			</div>
 		</div>
 	);

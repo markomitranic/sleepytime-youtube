@@ -100,13 +100,21 @@ export function usePlaylistItems(playlistId: string | undefined) {
 	});
 }
 
-export function useDeletePlaylistItem(playlistId: string | undefined) {
+type PlaylistItemRef = { playlistId: string; playlistItemId: string };
+
+/**
+ * Removes an item from a playlist, optimistically.
+ * The playlist travels with each call, since an undoable delete may only be
+ * sent after another playlist was loaded.
+ * @example useDeletePlaylistItem().mutate({ playlistId, playlistItemId });
+ */
+export function useDeletePlaylistItem() {
 	const auth = useAuth();
 	const queryClient = useQueryClient();
 
 	return useMutation({
 		mutationKey: EDIT_PLAYLIST_KEY,
-		mutationFn: async ({ playlistItemId }: { playlistItemId: string }) => {
+		mutationFn: async ({ playlistItemId }: PlaylistItemRef) => {
 			if (!auth.accessToken) throw new Error("Not authenticated");
 			await deletePlaylistItem({
 				accessToken: auth.accessToken,
@@ -114,17 +122,17 @@ export function useDeletePlaylistItem(playlistId: string | undefined) {
 				refreshToken: auth.getTokenSilently,
 			});
 		},
-		onMutate: async ({ playlistItemId }) => {
+		onMutate: async ({ playlistId, playlistItemId }) => {
 			await queryClient.cancelQueries({
-				queryKey: ["playlistItems", playlistId ?? ""],
+				queryKey: ["playlistItems", playlistId],
 			});
 			const prev = queryClient.getQueryData<{
 				pages: PlaylistItemsPage[];
 				pageParams: (string | undefined)[];
-			}>(["playlistItems", playlistId ?? ""]);
+			}>(["playlistItems", playlistId]);
 
 			if (prev) {
-				queryClient.setQueryData(["playlistItems", playlistId ?? ""], {
+				queryClient.setQueryData(["playlistItems", playlistId], {
 					...prev,
 					pages: prev.pages.map((page) => ({
 						...page,
@@ -135,19 +143,16 @@ export function useDeletePlaylistItem(playlistId: string | undefined) {
 
 			return { prev };
 		},
-		onError: (_err, _vars, context) => {
+		onError: (_err, { playlistId }, context) => {
 			if (context?.prev) {
-				queryClient.setQueryData(
-					["playlistItems", playlistId ?? ""],
-					context.prev,
-				);
+				queryClient.setQueryData(["playlistItems", playlistId], context.prev);
 			}
 		},
-		onSettled: () => {
+		onSettled: (_data, _err, { playlistId }) => {
 			// YouTube API needs time to propagate deletes
 			setTimeout(() => {
 				queryClient.invalidateQueries({
-					queryKey: ["playlistItems", playlistId ?? ""],
+					queryKey: ["playlistItems", playlistId],
 				});
 				queryClient.invalidateQueries({
 					queryKey: ["playlistSnippet", playlistId],

@@ -11,15 +11,15 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { toast } from "sonner";
 import { useAuth } from "~/components/auth/AuthContext";
+import { notify } from "~/lib/deckNotice";
 import {
 	useDeletePlaylistItem,
 	usePlaylistItems,
 	usePlaylistSnippet,
 	useReorderPlaylistItem,
 } from "~/lib/queries";
-import type { SleepTimer } from "~/lib/useSleepTimer";
+import type { SleepTimer, SleepTimerActions } from "~/lib/useSleepTimer";
 import { useSleepTimer } from "~/lib/useSleepTimer";
 import type {
 	YouTubePlaylistItem,
@@ -55,7 +55,7 @@ export type PlaylistState = {
 	isPaused?: boolean;
 };
 
-export type PlaylistActions = {
+export type PlaylistActions = SleepTimerActions & {
 	loadByPlaylistId: (
 		playlistId: string,
 		opts?: { currentVideoId?: string },
@@ -64,11 +64,6 @@ export type PlaylistActions = {
 	refresh: () => Promise<void>;
 	setCurrentVideoId: (videoId: string | undefined) => void;
 	clear: () => void;
-	setSleepTimer: (durationMinutes: number) => void;
-	deactivateSleepTimer: () => void;
-	dismissSleepExpiry: () => void;
-	prolongSleepTimer: (additionalMinutes: number) => void;
-	triggerSleep: () => void;
 	deleteMutation: ReturnType<typeof useDeletePlaylistItem>;
 	reorderMutation: ReturnType<typeof useReorderPlaylistItem>;
 };
@@ -125,7 +120,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 	// React Query hooks
 	const snippetQuery = usePlaylistSnippet(playlistId);
 	const itemsQuery = usePlaylistItems(playlistId);
-	const deleteMutation = useDeletePlaylistItem(playlistId);
+	const deleteMutation = useDeletePlaylistItem();
 	const reorderMutation = useReorderPlaylistItem(playlistId);
 
 	// Derive items from query
@@ -152,7 +147,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 			lower.includes("cannot be found") ||
 			lower.includes("404");
 		const friendly = isNotFound
-			? "Couldn't load this playlist. If it's private, ensure you're signed into the same YouTube account that owns it and try refreshing the playlists."
+			? "Couldn't load this playlist. Is it private?"
 			: raw || "Failed to load playlist.";
 		return {
 			error: friendly,
@@ -175,9 +170,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 			auth.isAuthenticated &&
 			auth.signOut
 		) {
-			try {
-				toast.error("Your session expired. You've been signed out.");
-			} catch {}
+			notify({ message: "Session expired. You've been signed out." });
 			auth.signOut();
 		}
 	}, [queryError, errorInfo, auth, setPersistedState]);
@@ -306,11 +299,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
 			refresh,
 			setCurrentVideoId,
 			clear,
-			setSleepTimer: sleepTimerActions.setSleepTimer,
-			deactivateSleepTimer: sleepTimerActions.deactivateSleepTimer,
-			dismissSleepExpiry: sleepTimerActions.dismissSleepExpiry,
-			prolongSleepTimer: sleepTimerActions.prolongSleepTimer,
-			triggerSleep: sleepTimerActions.triggerSleep,
+			...sleepTimerActions,
 			deleteMutation,
 			reorderMutation,
 		}),

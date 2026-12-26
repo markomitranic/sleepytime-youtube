@@ -9,3 +9,13 @@ export function formatDuration(seconds: number): string {
 	}
 	return `${minutes}:${secs.toString().padStart(2, "0")}`;
 }
+
+/**
+ * Formats seconds as rough hours and minutes.
+ * @example formatHours(69_600); // "19h 20m"
+ */
+export function formatHours(seconds: number): string {
+	const minutes = Math.round(seconds / 60);
+	if (minutes < 60) return `${minutes}m`;
+	return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}

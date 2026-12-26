@@ -5,14 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useEffect } from "react";
-import { toast } from "sonner";
 import { useAuth } from "~/components/auth/AuthContext";
 import { usePlaylist } from "~/components/playlist/PlaylistContext";
+import { DeckKey } from "~/components/ui/DeckKey";
 import {
 	BUILTIN_PLAYLISTS,
 	type BuiltinPlaylist,
 } from "~/lib/builtinPlaylists";
+import { notify } from "~/lib/deckNotice";
 import { cn } from "~/lib/utils";
+
+const ERROR_NOTICE_MS = 15_000;
 
 /**
  * Silk-screened section marker: a faint status lamp, a dot-matrix legend and
@@ -32,37 +35,6 @@ function PanelLabel({ label }: { label: string }) {
 }
 
 /**
- * A faceted deck key cap used as a homepage CTA: presses on tap, carries an
- * engraved icon + all-caps legend, matching the player's transport keys.
- * @example <DeckKeyButton onClick={fn} icon={<Play />} label="Go to Player" />
- */
-function DeckKeyButton({
-	onClick,
-	icon,
-	label,
-	ariaLabel,
-}: {
-	onClick: () => void;
-	icon: React.ReactNode;
-	label: string;
-	ariaLabel?: string;
-}) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			aria-label={ariaLabel ?? label}
-			className="deck-key inline-flex items-center gap-2.5 px-9 py-4 text-xs font-semibold uppercase tracking-[0.25em] [&>svg]:h-4 [&>svg]:w-4"
-		>
-			<span className="shrink-0 drop-shadow-[0_1px_0_rgba(0,0,0,0.7)] [&>svg]:h-4 [&>svg]:w-4">
-				{icon}
-			</span>
-			{label}
-		</button>
-	);
-}
-
-/**
  * One playlist as a recessed program slot: the thumbnail sunk behind a hard
  * bezel with a dot-matrix spine label in the deck's own type. A faint amber
  * lamp sits idle; the live tape gets a phosphor rim, a lit label and a
@@ -76,12 +48,12 @@ function PlaylistCard({
 }: {
 	playlist: BuiltinPlaylist;
 	isPlaying: boolean;
-	onSelect: (id: string) => void;
+	onSelect: (id: string, title: string) => void;
 }) {
 	return (
 		<button
 			type="button"
-			onClick={() => onSelect(playlist.id)}
+			onClick={() => onSelect(playlist.id, playlist.title)}
 			className={cn(
 				"deck-slot group relative flex flex-col overflow-hidden rounded-[4px] p-1.5 text-left transition-transform duration-500 hover:scale-[1.015]",
 				isPlaying && "deck-slot-live",
@@ -149,7 +121,7 @@ function BrandIcon({ children }: { children: React.ReactNode }) {
  *
  * Content is identical in both hosts; only the outer sizing and the
  * GO TO PLAYER button differ (the button makes no sense inside the player).
- * Surfaces playlist load errors as toasts wherever it's mounted. Built as the
+ * Surfaces playlist load errors on the LCD wherever it's mounted. Built as the
  * deck's printed front panel: the hero mounted behind glass, copy engraved on
  * brushed-graphite plates, playlists sunk into recessed program slots, CTAs as
  * faceted deck keys — the same chassis as the player, with editorial air.
@@ -161,7 +133,7 @@ export function HomeContent({
 	onGoToPlayer,
 }: {
 	variant: "page" | "screen";
-	onSelectPlaylist: (playlistId: string) => void;
+	onSelectPlaylist: (playlistId: string, title: string) => void;
 	onGoToPlayer?: () => void;
 }) {
 	const playlist = usePlaylist();
@@ -175,10 +147,12 @@ export function HomeContent({
 			technical && technical !== message
 				? `${message}\n\nTechnical details:\n${technical}`
 				: message;
-		toast.error(message, {
+		notify({
+			message,
+			durationMs: ERROR_NOTICE_MS,
 			action: {
-				label: "Copy error",
-				onClick: () => {
+				label: "Copy",
+				onPress: () => {
 					try {
 						navigator.clipboard.writeText(payload);
 					} catch {}
@@ -231,10 +205,11 @@ export function HomeContent({
 						</p>
 						{onGoToPlayer && (
 							<div className="pt-7">
-								<DeckKeyButton
+								<DeckKey
 									onClick={onGoToPlayer}
 									icon={<Play />}
 									label="Go to Player"
+									className="mx-auto gap-2.5 px-9 py-4 text-xs tracking-[0.25em]"
 								/>
 							</div>
 						)}
@@ -281,11 +256,11 @@ export function HomeContent({
 									Nothing stored, nothing tracked — all data stays in your
 									browser.
 								</p>
-								<DeckKeyButton
+								<DeckKey
 									onClick={() => signIn("google")}
 									icon={<LogIn />}
 									label="Sign in with Google"
-									ariaLabel="Sign in with Google"
+									className="mx-auto px-6 py-4 text-xs"
 								/>
 							</div>
 						</div>
